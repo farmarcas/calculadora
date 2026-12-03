@@ -88,13 +88,13 @@ A pessoa em 12x36 entra no **custo da folha** e no peso da folha no faturamento 
 - **FR-009**: A **cobertura por hora** MUST ser conferida nas **duas semanas do ciclo** (a de 4 turnos e a de 3), e o diagnóstico MUST destacar a pior semana quando houver falta de cobertura.
 - **FR-010**: O **custo da folha** MUST contar a pessoa 12x36 com o **salário mensal informado**, sem acréscimo; as horas além da oitava de um turno de 12 horas MUST NOT gerar hora extra.
 - **FR-011**: A simulação MUST NOT reajustar os turnos de quem é 12x36 ao trocar a regra (44h, 42h, 40h).
-- **FR-012**: As regras do 12x36 (12 horas por turno, 36 horas de descanso, 4 dias, 42 horas de média) MUST ficar na **tabela de parâmetros de regras** do sistema, e não fixas na tela, para poderem mudar quando a validação jurídica pedir.
+- **FR-012**: As regras do 12x36 (12 horas por turno, 36 horas de descanso, 4 dias, 42 horas de média) MUST ficar **num único lugar do sistema**, e não espalhadas pelas telas e contas, para poderem mudar de uma vez quando a validação jurídica pedir. Editá-las por uma tela de parâmetros fica para depois.
 - **FR-013**: A permissão MUST ser a de hoje, checada no servidor: quem pode editar a equipe marca o regime; o dono do grupo vê R$ e %; gestor e consulta veem só "Aumenta/Igual/Diminui".
 
 ### Key Entities
 
 - **Colaborador**: pessoa da equipe da loja. Ganha o **regime** (Padrão ou 12x36). Mantém função, carga, salário e turnos como hoje.
-- **Regras do 12x36**: parâmetros do regime (horas por turno, descanso entre turnos, dias por semana, média semanal) que ficam junto aos parâmetros das regras de 44h, 42h e 40h.
+- **Regras do 12x36**: parâmetros do regime (horas por turno, descanso entre turnos, dias por semana, média semanal), guardados num único lugar do sistema.
 - **Ciclo de duas semanas**: a alternância "4 turnos, depois 3" que o 12x36 produz; usada para conferir a cobertura.
 
 ## Success Criteria *(mandatory)*
@@ -110,10 +110,10 @@ A pessoa em 12x36 entra no **custo da folha** e no peso da folha no faturamento 
 ## Assumptions
 
 - **Escopo da primeira entrega**: é só a mistura por colaborador, marcada na equipe (e na importação). **Fica de fora**: o botão "Converter em 12x36" dentro da simulação, a opção de **contratar já em 12x36** nos Cenários e a quarta regra "loja inteira em 12x36".
-- **O 12x36 é um regime à parte**: ele é conferido pelas regras dele e **não é comparado** com o teto das regras de 42h e 40h do fim da escala 6x1. *Decisão provisória:* os números do regime (12 horas, 36 de descanso, 4 dias, 42 de média) ficam em parâmetros e **dependem de validação jurídica**, como as demais regras do sistema ainda dependem. Se o jurídico disser que o 12x36 também conta no teto, muda-se o parâmetro, não a tela.
+- **O 12x36 é um regime à parte**: ele é conferido pelas regras dele e **não é comparado** com o teto das regras de 42h e 40h do fim da escala 6x1. *Decisão provisória:* os números do regime (12 horas, 36 de descanso, 4 dias, 42 de média) ficam em parâmetros e **dependem de validação jurídica**, como as demais regras do sistema ainda dependem. Se o jurídico disser que o 12x36 também conta no teto, muda-se esse lugar único, não as telas.
 - **Turno de 12 horas**: o turno é de **até 12 horas no total**, com o intervalo que a pessoa cadastrar (como hoje). Se o intervalo é de 1 hora, são 11 horas líquidas. O sistema avisa só quando o turno inteiro passa de 12 horas.
 - **Custo**: o salário mensal já cobre o regime; **não há hora extra** pelas horas além da oitava. Os acréscimos de **feriado** e **adicional noturno** ficam **fora do cálculo** nesta entrega.
 - **Capacidade**: 3,5 turnos de 12 horas = **42 horas por semana na média**.
 - **Dados existentes**: o campo de regime já existe no cadastro da equipe e na importação (hoje com "6x1" em 323 pessoas e sem uso). Ele passa a valer; quem já tem "6x1" ou vazio continua no padrão, sem mudança de comportamento.
-- **Decision (técnica)**: o regime fica no cadastro do colaborador e as regras do 12x36 ficam na mesma tabela de parâmetros das demais regras. *Why:* é o que o projeto já usa e permite ajustar sem mexer em tela. A estrutura exata fica para o plano.
+- **Decision (técnica)**: o regime fica no cadastro do colaborador e as regras do 12x36 ficam num único módulo, e não na tabela de parâmetros das regras de 44h, 42h e 40h. *Why:* acrescentar uma quarta "fase" àquela tabela mexeria em todas as telas e contas das fases; um módulo só entrega o mesmo resultado com muito menos risco, e uma tela para editá-las pode vir depois.
 - **Quem usa**: quem já edita equipe e simulações; nenhuma permissão nova.

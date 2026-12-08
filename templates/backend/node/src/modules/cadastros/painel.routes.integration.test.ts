@@ -153,6 +153,39 @@ describe('salvar tudo: PUT /lojas/:id/painel (spec 017)', () => {
     expect(r.body.avisosDeTurnos.join(' ')).toContain('Sem turno entre 12:00 e 14:00');
   });
 
+  it('turnos de dias úteis e de sábado e domingo são independentes (spec 067)', async () => {
+    await salvar({ configuracao: { turnos: [turno('Dia', '08:00', '20:00')] } });
+    // Sem lista própria: o fim de semana segue os dias úteis.
+    let r = await reqGe().get(`/api/v1/lojas/${lojaId}/diagnostico`).set(admin);
+    expect(r.body.config.turnosFimDeSemana).toEqual(r.body.config.turnos);
+
+    await salvar({ configuracao: { turnosFimDeSemana: [turno('Manhã', '08:00', '14:00')] } });
+    let l = (await doBanco()).turnos as {
+      turnos: { nome: string }[];
+      turnosFimDeSemana: { nome: string }[];
+    };
+    expect(l.turnos.map((t) => t.nome)).toEqual(['Dia']);
+    expect(l.turnosFimDeSemana.map((t) => t.nome)).toEqual(['Manhã']);
+
+    // Editar só os dias úteis não mexe no fim de semana.
+    await salvar({ configuracao: { turnos: [turno('Dia todo', '09:00', '20:00')] } });
+    l = (await doBanco()).turnos as typeof l;
+    expect(l.turnos[0]).toMatchObject({ nome: 'Dia todo', inicio: '09:00' });
+    expect(l.turnosFimDeSemana.map((t) => t.nome)).toEqual(['Manhã']);
+
+    // Erro no fim de semana barra e diz o grupo.
+    const ruim = await salvar({
+      configuracao: { turnosFimDeSemana: [turno('A', '08:00', '08:00')] },
+    });
+    expect(ruim.status).toBe(400);
+    expect(JSON.stringify(ruim.body)).toContain('Fim de semana:');
+
+    // Nulo volta a valer a lista dos dias úteis.
+    await salvar({ configuracao: { turnosFimDeSemana: null } });
+    r = await reqGe().get(`/api/v1/lojas/${lojaId}/diagnostico`).set(admin);
+    expect(r.body.config.turnosFimDeSemana).toEqual(r.body.config.turnos);
+  });
+
   it('loja de outro grupo não existe para quem chama; GET devolve o estado atual', async () => {
     const outro = await criarGe('G-PAINEL', 'Outro grupo');
     const l2 = await postLoja({ codigo: '009', nome: 'Do outro' }, outro.id);

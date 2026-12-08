@@ -5,7 +5,8 @@ import { reais } from "./formato.js";
 import { faturamentoDoTurno } from "./turnos-grafico.js";
 
 const CAMPO = "h-10 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)] focus:border-2 focus:border-[var(--system-500)] focus:outline-none aria-[invalid=true]:border-[var(--border-danger)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-secondary)]";
-const COLUNAS = "grid items-center gap-3 px-4 [grid-template-columns:minmax(130px,1.3fr)_112px_112px_minmax(110px,1fr)_136px_136px_136px_40px]";
+// Cabe em telas de 1366 px (a janela de turnos tem ~976 px úteis): 930 px de largura mínima e, abaixo disso, rola para o lado.
+const COLUNAS = "grid items-center gap-2 px-3 [grid-template-columns:minmax(110px,1.2fr)_104px_104px_minmax(96px,1fr)_128px_128px_128px_36px]";
 const OUTROS = FUNCOES.filter((f) => f !== "Farmacêutico");
 
 // Tabela de turnos: uma linha por turno, com o faturamento dele e os mínimos de cada cargo. A linha selecionada ganha o detalhe
@@ -14,7 +15,7 @@ export default function TabelaDeTurnos({ turnos, janela, serie, temBase, editave
   const erro = (i, c) => erros.find((e) => e.campo === `${prefixoDoCampo}-${i}-${c}`)?.texto;
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[960px] overflow-hidden rounded-card border border-[var(--border-subtle)] bg-[var(--surface-card)]" role="table" aria-label="Turnos da loja">
+      <div className="min-w-[930px] overflow-hidden rounded-card border border-[var(--border-subtle)] bg-[var(--surface-card)]" role="table" aria-label="Turnos da loja">
         <div role="row" className={`${COLUNAS} h-10 bg-[var(--surface-subtle)] text-xs font-bold uppercase text-[var(--text-secondary)]`}>
           {["Turno", "Início", "Fim", "Faturamento", "Farmacêutico", "Atendimento", "Caixa"].map((c) => <span key={c} role="columnheader">{c}</span>)}
           <span role="columnheader"><span className="sr-only">Remover turno</span></span>
@@ -42,11 +43,11 @@ export default function TabelaDeTurnos({ turnos, janela, serie, temBase, editave
                 </div>
                 <div role="cell"><Contador rotulo={`farmacêuticos no ${nome}`} valor={t.minimos.Farmacêutico ?? 1} min={1} desabilitado={!editavel} onChange={(v) => setMin("Farmacêutico", v)} /></div>
                 {OUTROS.map((c) => (
-                  <div role="cell" key={c} className="flex items-center gap-2">
+                  <div role="cell" key={c} className="flex items-center gap-1">
                     {t.minimos[c] !== undefined ? (
                       <>
                         <Contador rotulo={`${c} no ${nome}`} valor={t.minimos[c]} min={0} desabilitado={!editavel} onChange={(v) => setMin(c, v)} />
-                        {editavel && <button type="button" aria-label={`Tirar ${c} do ${nome}`} className="h-10 w-6 border-0 bg-transparent p-0 text-lg leading-none text-[var(--text-secondary)] cursor-pointer" onClick={(e) => { e.stopPropagation(); tirar(c); }}>×</button>}
+                        {editavel && <button type="button" aria-label={`Tirar ${c} do ${nome}`} className="h-10 w-5 shrink-0 border-0 bg-transparent p-0 text-lg leading-none text-[var(--text-secondary)] cursor-pointer" onClick={(e) => { e.stopPropagation(); tirar(c); }}>×</button>}
                       </>
                     ) : editavel ? (
                       <button type="button" className="h-10 rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)] cursor-pointer hover:bg-[var(--surface-subtle)]" onClick={(e) => { e.stopPropagation(); setMin(c, 1); }}>+ {c}</button>

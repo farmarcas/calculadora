@@ -1,6 +1,12 @@
 import { soNoCalculo } from '../cadastros/funcoes.js';
 import type { DiaAberto } from './capacidade.js';
-import { comChavesOrdenadas, grupoDoDia, type Fatia, type GrupoDeDias, type Minimos } from './requisitos.js';
+import {
+  comChavesOrdenadas,
+  grupoDoDia,
+  type Fatia,
+  type GrupoDeDias,
+  type Minimos,
+} from './requisitos.js';
 
 export { grupoDoDia };
 
@@ -150,7 +156,9 @@ export const coberturaDeTurnos = (
   turnosFimDeSemana?: TurnoLoja[],
 ): FaixaSemTurno[] => {
   const pedacosUteis = turnos.flatMap(pedacosDe);
-  const pedacosFds = turnosFimDeSemana?.length ? turnosFimDeSemana.flatMap(pedacosDe) : pedacosUteis;
+  const pedacosFds = turnosFimDeSemana?.length
+    ? turnosFimDeSemana.flatMap(pedacosDe)
+    : pedacosUteis;
   const porChave = new Map<string, FaixaSemTurno>();
   for (const d of dias) {
     const pedacos = grupoDoDia(d.dia) === 'fds' ? pedacosFds : pedacosUteis;

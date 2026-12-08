@@ -213,6 +213,7 @@ export const makeSimulacoesService = (
       observacao: s.observacao,
       // Para o cabeçalho da tela: nome da loja, regime e (só o dono) o total de encargos.
       loja: {
+        id: s.lojaId,
         nome: l.nome,
         regime: l.encargos?.regime ?? l.regimeTributario ?? null,
         ...(dono ? { encargosPct: l.encargos?.totalPct ?? null } : {}),

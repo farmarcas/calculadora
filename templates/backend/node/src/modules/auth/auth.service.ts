@@ -24,11 +24,21 @@ export const corpoDaSessao = async (sessao: SessaoAtiva) => {
   // Lojas a que a pessoa tem acesso: todas do grupo (acesso total) ou só as que o Radar liberou.
   const totalLojas = grupos.reduce((soma, g) => {
     const dela = doGrupo.get(g.id);
-    return soma + (sessao.operador || dela?.acessoTotal ? (lojasPorGrupo.get(g.id) ?? 0) : (dela?.lojaIds.length ?? 0));
+    return (
+      soma +
+      (sessao.operador || dela?.acessoTotal
+        ? (lojasPorGrupo.get(g.id) ?? 0)
+        : (dela?.lojaIds.length ?? 0))
+    );
   }, 0);
   return {
     sso: true,
-    usuario: { id: sessao.radarUsuarioId, nome: sessao.nome, email: sessao.email, papelRadar: sessao.papelRadar ?? null },
+    usuario: {
+      id: sessao.radarUsuarioId,
+      nome: sessao.nome,
+      email: sessao.email,
+      papelRadar: sessao.papelRadar ?? null,
+    },
     totalLojas,
     operador: sessao.operador,
     grupos: grupos.map((g) => ({

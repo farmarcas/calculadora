@@ -256,10 +256,7 @@ describe('turnos separados: dias úteis e sábado e domingo (spec 067)', () => {
 
   it('com lista própria, o sábado é exigido pelos turnos do fim de semana e a segunda pelos dos dias úteis', () => {
     const r = requisitos(
-      exigenciasDaLoja(
-        { Farmacêutico: 1 },
-        { versao: 1, turnos: uteis, turnosFimDeSemana: fds },
-      ),
+      exigenciasDaLoja({ Farmacêutico: 1 }, { versao: 1, turnos: uteis, turnosFimDeSemana: fds }),
     );
     expect(r.emHora('Atendimento', 0, 16)).toBe(2); // segunda à tarde
     expect(r.emHora('Atendimento', 5, 16)).toBe(0); // sábado à tarde: sem turno, cai na reserva

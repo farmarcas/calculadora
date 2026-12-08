@@ -160,7 +160,10 @@ describe('salvar tudo: PUT /lojas/:id/painel (spec 017)', () => {
     expect(r.body.config.turnosFimDeSemana).toEqual(r.body.config.turnos);
 
     await salvar({ configuracao: { turnosFimDeSemana: [turno('Manhã', '08:00', '14:00')] } });
-    let l = (await doBanco()).turnos as { turnos: { nome: string }[]; turnosFimDeSemana: { nome: string }[] };
+    let l = (await doBanco()).turnos as {
+      turnos: { nome: string }[];
+      turnosFimDeSemana: { nome: string }[];
+    };
     expect(l.turnos.map((t) => t.nome)).toEqual(['Dia']);
     expect(l.turnosFimDeSemana.map((t) => t.nome)).toEqual(['Manhã']);
 
@@ -171,7 +174,9 @@ describe('salvar tudo: PUT /lojas/:id/painel (spec 017)', () => {
     expect(l.turnosFimDeSemana.map((t) => t.nome)).toEqual(['Manhã']);
 
     // Erro no fim de semana barra e diz o grupo.
-    const ruim = await salvar({ configuracao: { turnosFimDeSemana: [turno('A', '08:00', '08:00')] } });
+    const ruim = await salvar({
+      configuracao: { turnosFimDeSemana: [turno('A', '08:00', '08:00')] },
+    });
     expect(ruim.status).toBe(400);
     expect(JSON.stringify(ruim.body)).toContain('Fim de semana:');
 

@@ -8,13 +8,13 @@ const memoria = () => {
 const quebrado = { getItem: () => { throw new Error("bloqueado"); }, setItem: () => { throw new Error("bloqueado"); } };
 
 describe("preferência do menu", () => {
-  it("padrão: aberto em tela larga, recolhido em tela estreita", () => {
-    expect(padraoPorLargura(1200)).toBe(false);
-    expect(padraoPorLargura(768)).toBe(false);
-    expect(padraoPorLargura(767)).toBe(true);
+  it("padrão: recolhido em qualquer largura", () => {
+    expect(padraoPorLargura(1920)).toBe(true);
+    expect(padraoPorLargura(1366)).toBe(true);
+    expect(padraoPorLargura(400)).toBe(true);
   });
-  it("sem nada guardado usa o padrão da largura", () => {
-    expect(lerRecolhido(1200, memoria())).toBe(false);
+  it("sem nada guardado entra recolhido", () => {
+    expect(lerRecolhido(1366, memoria())).toBe(true);
     expect(lerRecolhido(400, memoria())).toBe(true);
   });
   it("a escolha guardada vale, qualquer que seja a largura", () => {
@@ -28,11 +28,11 @@ describe("preferência do menu", () => {
   it("armazenamento bloqueado não derruba: usa o padrão e ignora a gravação", () => {
     expect(() => gravarRecolhido(true, quebrado)).not.toThrow();
     expect(lerRecolhido(400, quebrado)).toBe(true);
-    expect(lerRecolhido(1200, quebrado)).toBe(false);
+    expect(lerRecolhido(1200, quebrado)).toBe(true);
   });
   it("valor desconhecido guardado cai no padrão", () => {
     const m = memoria();
     m.setItem(CHAVE_MENU, "talvez");
-    expect(lerRecolhido(1200, m)).toBe(false);
+    expect(lerRecolhido(1200, m)).toBe(true);
   });
 });

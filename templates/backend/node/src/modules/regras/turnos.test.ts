@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { DiaAberto } from './capacidade.js';
-import { requisitos } from './requisitos.js';
+import { porFatia, requisitos } from './requisitos.js';
 import {
   avisosDeTurnos,
   coberturaDeTurnos,
   exigenciasDaLoja,
+  grupoDoDia,
   normalizarTurnos,
+  turnosDoDia,
+  turnosDoFimDeSemana,
+  turnosParaGravar,
   validarTurnos,
+  validarTurnosDaLoja,
   type TurnoLoja,
 } from './turnos.js';
 
@@ -217,5 +222,123 @@ describe('sobreposição e modo do mínimo', () => {
     expect(r.emHora('Atendimento', 0, 10)).toBe(2);
     expect(r.emHora('Apoio', 0, 10)).toBe(0);
     expect(r.funcoes).not.toContain('Apoio');
+  });
+});
+
+describe('turnos separados: dias úteis e sábado e domingo (spec 067)', () => {
+  const uteis = [t('Dia todo', '08:00', '20:00', { Atendimento: 2 })];
+  const fds = [t('Manhã', '08:00', '14:00', { Atendimento: 1 })];
+
+  it('grupoDoDia: seg a sex são dias úteis; sáb e dom são fim de semana', () => {
+    expect([0, 1, 2, 3, 4].map(grupoDoDia)).toEqual(Array(5).fill('uteis'));
+    expect([5, 6].map(grupoDoDia)).toEqual(['fds', 'fds']);
+  });
+
+  it('loja antiga (sem lista própria): o fim de semana usa os mesmos turnos dos dias úteis', () => {
+    const antigo = { versao: 1 as const, turnos: uteis };
+    expect(turnosDoFimDeSemana(antigo)).toEqual(uteis);
+    expect(turnosDoFimDeSemana({ ...antigo, turnosFimDeSemana: [] })).toEqual(uteis);
+    expect(turnosDoDia(antigo, 5)).toEqual(uteis);
+  });
+
+  it('com lista própria, cada dia usa a lista do seu grupo', () => {
+    const l = { versao: 1 as const, turnos: uteis, turnosFimDeSemana: fds };
+    expect(turnosDoDia(l, 2)).toEqual(uteis);
+    expect(turnosDoDia(l, 5)).toEqual(fds);
+    expect(turnosDoDia(l, 6)).toEqual(fds);
+  });
+
+  it('loja antiga: a exigência é a mesma de antes (fatias sem grupo)', () => {
+    const e = exigenciasDaLoja({ Farmacêutico: 1 }, { versao: 1, turnos: uteis });
+    if (!porFatia(e)) throw new Error('esperava fatias');
+    expect(e.fatias.every((f) => f.grupo === undefined)).toBe(true);
+  });
+
+  it('com lista própria, o sábado é exigido pelos turnos do fim de semana e a segunda pelos dos dias úteis', () => {
+    const r = requisitos(
+      exigenciasDaLoja({ Farmacêutico: 1 }, { versao: 1, turnos: uteis, turnosFimDeSemana: fds }),
+    );
+    expect(r.emHora('Atendimento', 0, 16)).toBe(2); // segunda à tarde
+    expect(r.emHora('Atendimento', 5, 16)).toBe(0); // sábado à tarde: sem turno, cai na reserva
+    expect(r.emHora('Atendimento', 5, 10)).toBe(1); // sábado de manhã
+    expect(r.emHora('Atendimento', 6, 10)).toBe(1); // domingo de manhã
+  });
+
+  it('aviso de horas sem turno só aparece no grupo que tem a lacuna', () => {
+    const dias7 = dias(8, 20, 7);
+    const avisos = avisosDeTurnos({ versao: 1, turnos: uteis, turnosFimDeSemana: fds }, dias7);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain('14:00 e 20:00');
+    expect(avisos[0]).toContain('sáb, dom');
+  });
+
+  it('erro do fim de semana vem com o nome do grupo; os dias úteis seguem sem erro', () => {
+    const ruim = [t('A', '08:00', '08:00')];
+    const erros = validarTurnosDaLoja(
+      { versao: 1, turnos: uteis, turnosFimDeSemana: ruim },
+      dias(8, 20, 7),
+    );
+    expect(erros).toEqual(['Fim de semana: Turno A: o início e o fim são iguais.']);
+  });
+
+  it('cobertura por dia usa a lista do grupo (sem lista própria, é igual a antes)', () => {
+    const dias7 = dias(8, 20, 7);
+    expect(coberturaDeTurnos(uteis, dias7)).toEqual([]);
+    expect(coberturaDeTurnos(uteis, dias7, fds)).toEqual([{ dias: [5, 6], de: 14, ate: 20 }]);
+  });
+});
+
+describe('turnosParaGravar: editar um grupo não mexe no outro (spec 067)', () => {
+  const uteis = [t('Dia todo', '08:00', '20:00', { Atendimento: 2 })];
+  const fds = [t('Manhã', '08:00', '14:00', { Atendimento: 1 })];
+  const falhar = (m: string): never => {
+    throw new Error(m);
+  };
+  const guardados = { versao: 1 as const, turnos: uteis, turnosFimDeSemana: fds };
+  const d = dias(8, 20, 7);
+
+  it('mandar só os dias úteis mantém o fim de semana como estava', () => {
+    const novos = [t('Dia todo', '09:00', '19:00')];
+    const r = turnosParaGravar({ turnos: novos }, guardados, d, falhar);
+    expect(r?.turnos[0]).toMatchObject({ inicio: '09:00', fim: '19:00' });
+    expect(r?.turnosFimDeSemana).toEqual(fds);
+  });
+
+  it('mandar só o fim de semana mantém os dias úteis como estavam', () => {
+    const novos = [t('Tarde', '12:00', '20:00')];
+    const r = turnosParaGravar({ turnosFimDeSemana: novos }, guardados, d, falhar);
+    expect(r?.turnos).toEqual(uteis);
+    expect(r?.turnosFimDeSemana?.[0]).toMatchObject({ nome: 'Tarde' });
+  });
+
+  it('fim de semana nulo volta a valer a lista dos dias úteis', () => {
+    const r = turnosParaGravar({ turnosFimDeSemana: null }, guardados, d, falhar);
+    expect(r?.turnosFimDeSemana).toBeUndefined();
+    expect(turnosDoDia(r!, 5)).toEqual(uteis);
+  });
+
+  it('erro no fim de semana barra a gravação com o nome do grupo', () => {
+    expect(() =>
+      turnosParaGravar({ turnosFimDeSemana: [t('A', '08:00', '08:00')] }, guardados, d, falhar),
+    ).toThrow('Fim de semana:');
+  });
+
+  it('só modo, ou turnos nulos, seguem como antes', () => {
+    expect(turnosParaGravar({ modoMinimo: 'unico' }, guardados, d, falhar)).toMatchObject({
+      modo: 'unico',
+      turnos: uteis,
+      turnosFimDeSemana: fds,
+    });
+    expect(turnosParaGravar({ turnos: null }, guardados, d, falhar)).toBeNull();
+    expect(turnosParaGravar({}, guardados, d, falhar)).toBeUndefined();
+  });
+
+  it('fim de semana igual aos dias úteis dá a mesma exigência de antes (sem grupo)', () => {
+    const e = exigenciasDaLoja(
+      { Farmacêutico: 1 },
+      { versao: 1, turnos: uteis, turnosFimDeSemana: [...uteis] },
+    );
+    if (!porFatia(e)) throw new Error('esperava fatias');
+    expect(e.fatias.every((f) => f.grupo === undefined)).toBe(true);
   });
 });

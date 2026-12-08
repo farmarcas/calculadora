@@ -53,7 +53,7 @@ describe("turnos separados: dias úteis e sábado e domingo (spec 067)", () => {
   it("erros do fim de semana saem com o nome do grupo e o campo próprio", () => {
     const e = errosDosTurnos([t("A", "08:00", "08:00")], "fds");
     expect(e[0].campo).toBe("fds-0-fim");
-    expect(e[0].texto).toMatch(/^Sábado e domingo: /);
+    expect(e[0].texto).toMatch(/^Fim de semana: /);
   });
 
   it("errosDosTurnosDaLoja valida o fim de semana só quando ele é diferente dos dias úteis", () => {

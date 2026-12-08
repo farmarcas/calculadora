@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adicionarTurno, alcasDosTurnos, eixoDaJanela, faturamentoDoTurno, horasDeMaiorFaturamento, horasDoTurno, moverLimite, sugerirTurnos } from "./turnos-grafico.js";
+import { adicionarTurno, alcasDosTurnos, eixoDaJanela, faturamentoDoTurno, horasDeMaiorFaturamento, horasDoTurno, moverBorda, moverLimite, moverTurno, sugerirTurnos } from "./turnos-grafico.js";
 
 const janela = { abre: 7, fecha: 22 };
 const t = (nome, inicio, fim, minimos = { Farmacêutico: 1 }) => ({ nome, inicio, fim, minimos });
@@ -136,5 +136,45 @@ describe("adicionar turno", () => {
     expect(adicionarTurno(turnos, janela, horarios, 3)).toBeNull();
     const h2 = { versao: 2, dias: Array.from({ length: 7 }, () => ({ aberta: true, abre: "08:00", fecha: "09:00" })) };
     expect(adicionarTurno([t("A", "08:00", "09:00")], { abre: 8, fecha: 9 }, h2)).toBeNull();
+  });
+});
+
+describe("arrastar a faixa do turno (spec 067)", () => {
+  const janela = { abre: 8, fecha: 20 };
+  const lista = [{ nome: "Manhã", inicio: "08:00", fim: "17:00", minimos: {} }, { nome: "Tarde", inicio: "15:00", fim: "20:00", minimos: {} }];
+
+  it("puxar a borda do fim muda só o fim daquele turno, de 1 em 1 hora", () => {
+    const r = moverBorda(lista, 0, "fim", 14, janela);
+    expect(r[0]).toMatchObject({ inicio: "08:00", fim: "14:00" });
+    expect(r[1]).toEqual(lista[1]);
+  });
+  it("puxar a borda do início muda só o início", () => {
+    const r = moverBorda(lista, 1, "inicio", 12, janela);
+    expect(r[1]).toMatchObject({ inicio: "12:00", fim: "20:00" });
+    expect(r[0]).toEqual(lista[0]);
+  });
+  it("mantém ao menos 1 hora e fica dentro do horário da loja; sem efeito devolve a própria lista", () => {
+    expect(moverBorda(lista, 0, "fim", 8, janela)).toBe(lista);
+    expect(moverBorda(lista, 0, "fim", 17, janela)).toBe(lista);
+    expect(moverBorda(lista, 1, "fim", 22, janela)).toBe(lista);
+    expect(moverBorda(lista, 0, "inicio", 7, janela)).toBe(lista);
+    expect(moverBorda(lista, 0, "fim", 20, janela)[0].fim).toBe("20:00");
+  });
+  it("fim 20:00 na borda direita da loja que fecha à meia-noite vira 00:00", () => {
+    expect(moverBorda([{ nome: "A", inicio: "12:00", fim: "18:00", minimos: {} }], 0, "fim", 24, { abre: 8, fecha: 24 })[0].fim).toBe("00:00");
+  });
+  it("mover o turno inteiro mantém a duração e para nas bordas do horário", () => {
+    const r = moverTurno(lista, 1, -2, janela);
+    expect(r[1]).toMatchObject({ inicio: "13:00", fim: "18:00" });
+    expect(r[0]).toEqual(lista[0]);
+    expect(moverTurno(lista, 1, 3, janela)).toBe(lista); // já encosta no fechamento
+    expect(moverTurno(lista, 0, -5, janela)).toBe(lista); // já encosta na abertura
+    expect(moverTurno(lista, 0, 0, janela)).toBe(lista);
+    expect(moverTurno(lista, 1, -9, janela)[1]).toMatchObject({ inicio: "08:00", fim: "13:00" });
+  });
+  it("turno que vira a noite não é arrastado", () => {
+    const noite = [{ nome: "N", inicio: "22:00", fim: "06:00", minimos: {} }];
+    expect(moverBorda(noite, 0, "fim", 5, { abre: 0, fecha: 24 })).toBe(noite);
+    expect(moverTurno(noite, 0, 1, { abre: 0, fecha: 24 })).toBe(noite);
   });
 });

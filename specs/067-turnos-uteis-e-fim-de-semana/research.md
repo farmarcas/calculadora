@@ -14,7 +14,7 @@
 - Continua igual para a semana toda; o modo (`turnos`/`unico`) também.
 
 ## Validação
-- Cada lista passa por `validarTurnos` separadamente. O erro do fim de semana é nomeado com o grupo ("Sábado e domingo: …"). Lista de fim de semana vazia = inválida só se o modo for "turnos" e a loja abrir sábado ou domingo? **Decisão**: lista vazia no fim de semana é tratada como "igual aos dias úteis" (o mesmo que ausente), sem erro.
+- Cada lista passa por `validarTurnos` separadamente. O erro do fim de semana é nomeado com o grupo ("Fim de semana: …"). Lista de fim de semana vazia = inválida só se o modo for "turnos" e a loja abrir sábado ou domingo? **Decisão**: lista vazia no fim de semana é tratada como "igual aos dias úteis" (o mesmo que ausente), sem erro.
 
 ## Cobertura ("Sem turno entre…")
 - `coberturaDeTurnos` já calcula dia a dia; passa a receber, para cada dia, a lista do seu grupo.

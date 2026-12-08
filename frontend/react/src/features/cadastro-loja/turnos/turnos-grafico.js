@@ -87,6 +87,41 @@ export const moverLimite = (turnos, de, para, novaHora) => {
   return turnos.map((t, i) => (i === de ? { ...t, fim: textoDoFim(hora) } : i === para ? { ...t, inicio: texto(hora) } : t));
 };
 
+// Arrastar a faixa do turno (spec 067). Só turno que não vira a noite, de 1 em 1 hora, sempre dentro do horário da loja.
+const limitesDoEixo = (janela) => {
+  const eixo = eixoDaJanela(janela);
+  return eixo.length ? { de: eixo[0], ate: eixo[eixo.length - 1] + 1 } : null;
+};
+const textoDaHora = (h) => (h >= 24 - EPS ? "00:00" : texto(h));
+
+// Puxa uma borda ("inicio" ou "fim") do turno `i` até a hora `novaHora`, com no mínimo 1 hora de turno. Sem efeito: a própria lista.
+export const moverBorda = (turnos, i, lado, novaHora, janela) => {
+  const t = turnos[i];
+  const lim = limitesDoEixo(janela);
+  if (!t || !lim || !turnoSimples(t)) return turnos;
+  const hora = Math.round(novaHora);
+  const ini = emHoras(t.inicio);
+  const fim = fimEmHoras(t);
+  if (lado === "inicio") {
+    if (hora < lim.de || hora > fim - 1 + EPS || Math.abs(hora - ini) < EPS) return turnos;
+    return turnos.map((x, j) => (j === i ? { ...x, inicio: textoDaHora(hora) } : x));
+  }
+  if (hora > lim.ate || hora < ini + 1 - EPS || Math.abs(hora - fim) < EPS) return turnos;
+  return turnos.map((x, j) => (j === i ? { ...x, fim: textoDaHora(hora) } : x));
+};
+
+// Desloca o turno `i` inteiro em `horas` (inteiro, + para depois), mantendo a duração. Para onde encosta na abertura ou no fechamento.
+export const moverTurno = (turnos, i, horas, janela) => {
+  const t = turnos[i];
+  const lim = limitesDoEixo(janela);
+  if (!t || !lim || !turnoSimples(t)) return turnos;
+  const ini = emHoras(t.inicio);
+  const fim = fimEmHoras(t);
+  const d = Math.max(lim.de - ini, Math.min(lim.ate - fim, Math.round(horas)));
+  if (Math.abs(d) < EPS) return turnos;
+  return turnos.map((x, j) => (j === i ? { ...x, inicio: textoDaHora(ini + d), fim: textoDaHora(fim + d) } : x));
+};
+
 // Sugere limites de turno pelo movimento: divide o horário da loja em k turnos que carregam partes iguais do faturamento do
 // dia (cada limite cai na hora cheia mais perto de 1/k, 2/k… do total), com no mínimo 1 hora por turno. Assim a manhã
 // fraca vira um turno mais longo e o pico, um turno mais curto. Mantém nome e mínimos dos turnos atuais, por ordem; os que

@@ -12,7 +12,7 @@ export const baseDaConfiguracao = (config, horarios) => {
     convencao8h24: !!config.convencao8h24,
     minimos,
     turnos: turnosUteis,
-    // Sábado e domingo: a lista própria ou, se a loja ainda não separou, uma cópia dos dias úteis (o servidor entende igual).
+    // Fim de semana: a lista própria ou, se a loja ainda não separou, uma cópia dos dias úteis (o servidor entende igual).
     turnosFimDeSemana: config.turnosFimDeSemana?.length ? config.turnosFimDeSemana : [...turnosUteis],
     modoMinimo: guardados && config.modoMinimo === "unico" ? "unico" : "turnos",
   };

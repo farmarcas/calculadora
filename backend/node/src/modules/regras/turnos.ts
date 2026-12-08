@@ -92,9 +92,9 @@ export const validarTurnos = (turnos: TurnoLoja[], dias: DiaAberto[]): string[] 
   return [...new Set(erros)];
 };
 
-const NOME_GRUPO: Record<GrupoDeDias, string> = { uteis: 'Dias úteis', fds: 'Sábado e domingo' };
+const NOME_GRUPO: Record<GrupoDeDias, string> = { uteis: 'Dias úteis', fds: 'Fim de semana' };
 
-// Valida os dois grupos. Erros do fim de semana saem com "Sábado e domingo: " na frente; só a lista própria é validada.
+// Valida os dois grupos. Erros do fim de semana saem com "Fim de semana: " na frente; só a lista própria é validada.
 export const validarTurnosDaLoja = (t: TurnosLoja, dias: DiaAberto[]): string[] => {
   const uteis = validarTurnos(t.turnos, dias);
   const fds = temFimDeSemanaProprio(t)

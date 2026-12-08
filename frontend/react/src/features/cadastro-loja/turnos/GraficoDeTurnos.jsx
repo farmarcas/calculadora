@@ -19,7 +19,7 @@ const linhasDasFaixas = (faixas) => {
 
 // Gráfico do faturamento médio por hora, com uma faixa por turno em cima e alças entre turnos que se tocam. As barras são só
 // desenho (aria-hidden): a tabela e o detalhe trazem os mesmos números. Alças e faixas funcionam por mouse, toque e teclado.
-export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipoDia, selecionado, onSelecionar, onMudar, editavel, sugestao, avisoPoucosDias }) {
+export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipoDia, tiposDeDia, selecionado, onSelecionar, onMudar, editavel, sugestao, avisoPoucosDias }) {
   const eixo = eixoDaJanela(janela);
   const N = eixo.length;
   const area = useRef(null);
@@ -69,7 +69,7 @@ export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipo
       <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-sm text-[var(--text-secondary)]">
         <label htmlFor="tipo-de-dia">Faturamento médio por hora ·</label>
         <select id="tipo-de-dia" value={tipoDia} onChange={(e) => onTipoDia(e.target.value)} className="h-10 rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)]">
-          {TIPOS_DE_DIA.map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}
+          {TIPOS_DE_DIA.filter(([id]) => !tiposDeDia || tiposDeDia.includes(id)).map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}
         </select>
       </div>
       {avisoPoucosDias && <p role="status" className="m-0 mb-2 rounded-card bg-[var(--func-attention-100)] px-3 py-2 text-sm text-[var(--text-strong)]">Poucos dias de venda na base. Os valores podem não representar o movimento normal da loja.</p>}

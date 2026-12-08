@@ -7,11 +7,9 @@ import { lerPlanilha, type Aba } from '../planilhas/leitor.js';
 import { calcularCusto } from '../custos/custo.js';
 import { faturamentoMensalDe } from './vendas.js';
 import {
-  normalizarTurnos,
-  validarTurnos,
+  turnosParaGravar,
   type TurnoLoja,
   type ModoMinimo,
-  type TurnosLoja,
 } from '../regras/turnos.js';
 import { diasAbertos, montarDiagnostico } from './diagnostico.js';
 import { interpretarBase, somarPorHora, type ErroLinha } from './interpretar.js';
@@ -255,29 +253,28 @@ export const makeEscalaService = (repo: EscalaRepository, auditar: Auditor) => {
         convencao8h24?: boolean;
         minimos?: Record<string, number>;
         turnos?: TurnoLoja[] | null;
+        turnosFimDeSemana?: TurnoLoja[] | null;
         modoMinimo?: ModoMinimo;
       },
       perfil: string,
     ) {
       const loja = await repo.lojaParaDiagnostico(lojaId);
       if (!loja) throw new NotFoundError('Loja não encontrada', 'LOJA_NAO_ENCONTRADA');
-      let turnos: TurnosLoja | null | undefined;
-      if (c.turnos === null) turnos = null;
-      else if (c.turnos) {
-        const normalizados = normalizarTurnos(c.turnos);
-        const erros = validarTurnos(normalizados, diasAbertos(loja.horarios));
-        if (erros.length) throw new ValidationError(erros.join(' '));
-        const modo = c.modoMinimo ?? loja.turnos?.modo;
-        turnos = { versao: 1, ...(modo ? { modo } : {}), turnos: normalizados };
-      } else if (c.modoMinimo && loja.turnos) turnos = { ...loja.turnos, modo: c.modoMinimo };
-      const { modoMinimo: _modo, ...resto } = c;
+      const turnos = turnosParaGravar(c, loja.turnos, diasAbertos(loja.horarios), (m) => {
+        throw new ValidationError(m);
+      });
+      const { modoMinimo: _modo, turnosFimDeSemana: _fds, ...resto } = c;
       await repo.atualizarConfiguracao(lojaId, { ...resto, turnos });
       await auditar({
         acao: 'loja.configuracao',
         perfil,
         alvoTipo: 'loja',
         alvoId: lojaId,
-        detalhe: { ...c, turnos: c.turnos ? c.turnos.length : c.turnos },
+        detalhe: {
+          ...c,
+          turnos: c.turnos ? c.turnos.length : c.turnos,
+          turnosFimDeSemana: c.turnosFimDeSemana ? c.turnosFimDeSemana.length : c.turnosFimDeSemana,
+        },
       });
       return this.diagnostico(lojaId, perfil);
     },

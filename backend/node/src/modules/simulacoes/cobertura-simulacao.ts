@@ -4,7 +4,7 @@ import { resumirVendas, type VendaLinha } from '../escala/vendas.js';
 import type { HorariosSemana } from '../cadastros/horarios.js';
 import type { DiaAberto } from '../regras/capacidade.js';
 import type { Minimos } from '../regras/requisitos.js';
-import type { TurnosLoja } from '../regras/turnos.js';
+import { turnosDoFimDeSemana, type TurnosLoja } from '../regras/turnos.js';
 import type { PessoaSim, TurnoSim } from './avaliar.js';
 
 export type EntradaCoberturaSimulacao = {
@@ -50,7 +50,11 @@ export const coberturaDaSimulacao = (e: EntradaCoberturaSimulacao) => {
     vagasSemTurnos,
     horarios: e.horarios,
     turnosDaLoja: e.turnosDaLoja
-      ? { modoMinimo: e.turnosDaLoja.modo ?? 'turnos', turnos: e.turnosDaLoja.turnos }
+      ? {
+          modoMinimo: e.turnosDaLoja.modo ?? 'turnos',
+          turnos: e.turnosDaLoja.turnos,
+          turnosFimDeSemana: turnosDoFimDeSemana(e.turnosDaLoja),
+        }
       : null,
   };
 };

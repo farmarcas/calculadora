@@ -5,7 +5,16 @@ const EPS = 1e-9;
 // Exigência de pessoas por cargo. Forma simples (um número por cargo, igual em todas as horas) ou
 // por fatias do dia (turnos), cada uma com o seu mínimo; `reserva` vale para a hora fora de qualquer fatia.
 // Dado puro (sem função), para poder ser gravado no retrato de uma simulação.
-export type Fatia = { de: number; ate: number; minimos: Record<string, number>; nome?: string };
+// `grupo` (spec 067): a fatia só vale nos dias do grupo (seg–sex = 'uteis', sáb e dom = 'fds'); sem grupo vale em todos os dias.
+export type GrupoDeDias = 'uteis' | 'fds';
+export type Fatia = {
+  de: number;
+  ate: number;
+  minimos: Record<string, number>;
+  nome?: string;
+  grupo?: GrupoDeDias;
+};
+export const grupoDoDia = (dia: number): GrupoDeDias => (dia >= 5 ? 'fds' : 'uteis'); // dia 0 = segunda
 export type MinimosPorFatia = { fatias: Fatia[]; reserva: Record<string, number> };
 export type Minimos = Record<string, number> | MinimosPorFatia;
 
@@ -41,9 +50,14 @@ export const requisitos = (m: Minimos): Requisitos => {
     uniforme: null,
     // A hora h ocupa [h, h+1): valem as fatias que contêm o meio dela. Se mais de uma (turnos que se sobrepõem),
     // vale o MAIOR mínimo do cargo entre elas (não soma). Sem fatia, vale a reserva (mínimo único).
-    emHora: (f, _dia, h) => {
+    emHora: (f, dia, h) => {
       const meio = h + 0.5;
-      const ativas = m.fatias.filter((s) => s.de <= meio + EPS && meio < s.ate - EPS);
+      const ativas = m.fatias.filter(
+        (s) =>
+          (s.grupo === undefined || s.grupo === grupoDoDia(dia)) &&
+          s.de <= meio + EPS &&
+          meio < s.ate - EPS,
+      );
       if (ativas.length === 0) return m.reserva[f] ?? 0;
       return Math.max(...ativas.map((s) => s.minimos[f] ?? 0));
     },
@@ -79,7 +93,7 @@ export const minimosIguais = (a: Minimos, b: Minimos) => {
   return JSON.stringify(comChavesOrdenadas(a)) === JSON.stringify(comChavesOrdenadas(b));
 };
 
-const comChavesOrdenadas = (v: unknown): unknown =>
+export const comChavesOrdenadas = (v: unknown): unknown =>
   Array.isArray(v)
     ? v.map(comChavesOrdenadas)
     : v && typeof v === 'object'

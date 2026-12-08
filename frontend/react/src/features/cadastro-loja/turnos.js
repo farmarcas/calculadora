@@ -66,11 +66,11 @@ export const sobreposicoesNaJanela = (turnos, janela) =>
     .filter((f) => f.ate - f.de > EPS);
 
 // Horas de funcionamento que nenhum turno cobre, dia a dia; dias com a mesma faixa vêm juntos.
-export const coberturaDoHorario = (turnos, horarios) => {
+export const coberturaDoHorario = (turnos, horarios, diasDoGrupo = null) => {
   const pedacos = turnos.flatMap(pedacosDe).sort((a, b) => a.de - b.de || a.ate - b.ate);
   const porChave = new Map();
   (horarios?.dias ?? []).forEach((d, dia) => {
-    if (!d.aberta) return;
+    if (!d.aberta || (diasDoGrupo && !diasDoGrupo.includes(dia))) return;
     const abre = d.h24 ? 0 : emHoras(d.abre);
     const fecha = d.h24 ? 24 : emHoras(d.fecha === "00:00" ? "24:00" : d.fecha);
     if (!(fecha > abre)) return;
@@ -107,19 +107,32 @@ export const turnosIniciais = (janela, minimos) => {
 };
 
 // Erros dos turnos em texto, com o campo: nome repetido ou vazio, início = fim, farmacêutico menor que 1, mais de 6 turnos.
-export const errosDosTurnos = (turnos) => {
+// `grupo` "fds" (sábado e domingo) usa campos próprios ("fds-0-nome") e põe o nome do grupo na frente do texto.
+export const errosDosTurnos = (turnos, grupo = "uteis") => {
+  const pre = grupo === "fds" ? "fds" : "turno";
+  const quem = grupo === "fds" ? "Sábado e domingo: " : "";
   const e = [];
-  if (turnos.length > MAX_TURNOS) e.push({ campo: "turnos", texto: `Use no máximo ${MAX_TURNOS} turnos.` });
+  const erro = (campo, texto) => e.push({ campo, texto: `${quem}${texto}` });
+  if (turnos.length > MAX_TURNOS) erro(grupo === "fds" ? "fds" : "turnos", `Use no máximo ${MAX_TURNOS} turnos.`);
   const nomes = new Set();
   turnos.forEach((t, i) => {
     const n = t.nome.trim().toLowerCase();
-    if (!n) e.push({ campo: `turno-${i}-nome`, texto: `Turno ${i + 1}: informe um nome.` });
-    else if (nomes.has(n)) e.push({ campo: `turno-${i}-nome`, texto: `O nome "${t.nome}" está repetido.` });
+    const rotulo = t.nome || `Turno ${i + 1}`;
+    if (!n) erro(`${pre}-${i}-nome`, `Turno ${i + 1}: informe um nome.`);
+    else if (nomes.has(n)) erro(`${pre}-${i}-nome`, `O nome "${t.nome}" está repetido.`);
     nomes.add(n);
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.inicio)) e.push({ campo: `turno-${i}-inicio`, texto: `${t.nome || `Turno ${i + 1}`}: informe o início (HH:mm).` });
-    else if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.fim)) e.push({ campo: `turno-${i}-fim`, texto: `${t.nome || `Turno ${i + 1}`}: informe o fim (HH:mm).` });
-    else if (emHoras(t.inicio) === emHoras(t.fim)) e.push({ campo: `turno-${i}-fim`, texto: `${t.nome || `Turno ${i + 1}`}: o início e o fim são iguais.` });
-    if ((t.minimos.Farmacêutico ?? 1) < 1) e.push({ campo: `turno-${i}-farma`, texto: `${t.nome || `Turno ${i + 1}`}: o mínimo de farmacêutico é 1 (Lei 13.021/2014).` });
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.inicio)) erro(`${pre}-${i}-inicio`, `${rotulo}: informe o início (HH:mm).`);
+    else if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.fim)) erro(`${pre}-${i}-fim`, `${rotulo}: informe o fim (HH:mm).`);
+    else if (emHoras(t.inicio) === emHoras(t.fim)) erro(`${pre}-${i}-fim`, `${rotulo}: o início e o fim são iguais.`);
+    if ((t.minimos.Farmacêutico ?? 1) < 1) erro(`${pre}-${i}-farma`, `${rotulo}: o mínimo de farmacêutico é 1 (Lei 13.021/2014).`);
   });
   return e;
+};
+
+const mesmaLista = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Erros dos dois grupos no modo "Por turnos". O fim de semana só é conferido quando é diferente dos dias úteis (cópia não repete erro).
+export const errosDosTurnosDaLoja = (c) => {
+  if (c?.modoMinimo !== "turnos" || !c.turnos) return [];
+  const fds = c.turnosFimDeSemana;
+  return [...errosDosTurnos(c.turnos), ...(fds && !mesmaLista(fds, c.turnos) ? errosDosTurnos(fds, "fds") : [])];
 };

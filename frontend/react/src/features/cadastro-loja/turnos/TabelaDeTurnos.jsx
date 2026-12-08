@@ -10,8 +10,8 @@ const OUTROS = FUNCOES.filter((f) => f !== "Farmacêutico");
 
 // Tabela de turnos: uma linha por turno, com o faturamento dele e os mínimos de cada cargo. A linha selecionada ganha o detalhe
 // logo abaixo (só com faturamento por hora). Os campos e as regras são os de hoje.
-export default function TabelaDeTurnos({ turnos, janela, serie, temBase, editavel, erros, selecionado, onSelecionar, onMudar, onRemover }) {
-  const erro = (i, c) => erros.find((e) => e.campo === `turno-${i}-${c}`)?.texto;
+export default function TabelaDeTurnos({ turnos, janela, serie, temBase, editavel, erros, selecionado, onSelecionar, onMudar, onRemover, prefixoDoCampo = "turno" }) {
+  const erro = (i, c) => erros.find((e) => e.campo === `${prefixoDoCampo}-${i}-${c}`)?.texto;
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[960px] overflow-hidden rounded-card border border-[var(--border-subtle)] bg-[var(--surface-card)]" role="table" aria-label="Turnos da loja">
@@ -27,7 +27,7 @@ export default function TabelaDeTurnos({ turnos, janela, serie, temBase, editave
           const tirar = (c) => { const { [c]: _, ...resto } = t.minimos; onMudar(i, { ...t, minimos: resto }); };
           const campo = (k, extra = {}) => (
             <div>
-              <input data-campo={`turno-${i}-${k}`} aria-label={`${k === "nome" ? "Nome" : k === "inicio" ? "Início" : "Fim"} do turno ${nome}`} className={CAMPO} value={t[k]} disabled={!editavel} aria-invalid={!!erro(i, k)} onFocus={() => onSelecionar(i)} onChange={(e) => onMudar(i, { ...t, [k]: e.target.value })} {...extra} />
+              <input data-campo={`${prefixoDoCampo}-${i}-${k}`} aria-label={`${k === "nome" ? "Nome" : k === "inicio" ? "Início" : "Fim"} do turno ${nome}`} className={CAMPO} value={t[k]} disabled={!editavel} aria-invalid={!!erro(i, k)} onFocus={() => onSelecionar(i)} onChange={(e) => onMudar(i, { ...t, [k]: e.target.value })} {...extra} />
             </div>
           );
           return (

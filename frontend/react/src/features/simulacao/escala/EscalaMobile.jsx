@@ -64,7 +64,7 @@ export default function EscalaMobile({ horas, dono, vendaDia, clientesDia, temBa
                   <div key={c.hora} className="w-11 text-center">
                     <div className="text-[10px] leading-4 text-[var(--text-secondary)]">{rotuloHora(c.hora)}</div>
                     <div
-                      aria-label={c.ok ? `${c.hora}h: ${c.pessoas}` : `${c.hora}h: ${c.pessoas} de ${c.exigido}, abaixo do mínimo`}
+                      aria-label={`${c.hora}h: ${c.descricao}`}
                       className={`rounded-btn border py-1 text-xs leading-4 font-bold ${c.reforcada ? "border-dashed border-[var(--system-500)]" : "border-transparent"}`}
                       style={c.ok ? { background: "var(--func-success-100)", color: "var(--text-success-strong)" } : { background: "var(--func-warning-100)", color: "var(--neutral-dark-900)", borderColor: "var(--func-warning-300)", borderStyle: "solid" }}
                     >

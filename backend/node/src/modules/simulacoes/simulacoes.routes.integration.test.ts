@@ -67,6 +67,7 @@ describe('simulações (rotas)', () => {
     const r = await criar();
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ status: 'rascunho', editavel: true, nome: 'Base 40h' });
+    expect(r.body.loja.id).toBeTruthy(); // a tela usa para abrir os turnos da loja (spec 068)
     expect(r.body.quadro).toHaveLength(2);
     expect(r.body.turnos).toHaveLength(10);
     expect(r.body.avaliacao.erros).toEqual([]);

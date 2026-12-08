@@ -14,7 +14,12 @@ import { montarExtras, type ExtrasRegra } from './cenarios-extras.js';
 import type { TabelaParametros } from '../regras/parametros.js';
 import { montarQuadroTurnos } from './quadro-turnos.js';
 import { preencherComCmvMedio, reguaDaBase } from './regua.js';
-import { avisosDeTurnos, exigenciasDaLoja, turnosDoFimDeSemana, type TurnosLoja } from '../regras/turnos.js';
+import {
+  avisosDeTurnos,
+  exigenciasDaLoja,
+  turnosDoFimDeSemana,
+  type TurnosLoja,
+} from '../regras/turnos.js';
 import type { Faturamento } from '../cadastros/faturamento.js';
 import { montarComparativo, type Comparativo } from './comparativo.js';
 import { PREMISSAS_PADRAO, type Premissas } from './premissas.js';

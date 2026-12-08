@@ -6,11 +6,7 @@ import { inferirUmaAba } from '../planilhas/inferencia.js';
 import { lerPlanilha, type Aba } from '../planilhas/leitor.js';
 import { calcularCusto } from '../custos/custo.js';
 import { faturamentoMensalDe } from './vendas.js';
-import {
-  turnosParaGravar,
-  type TurnoLoja,
-  type ModoMinimo,
-} from '../regras/turnos.js';
+import { turnosParaGravar, type TurnoLoja, type ModoMinimo } from '../regras/turnos.js';
 import { diasAbertos, montarDiagnostico } from './diagnostico.js';
 import { interpretarBase, somarPorHora, type ErroLinha } from './interpretar.js';
 import type { EscalaRepository } from './escala.repository.js';

@@ -38,6 +38,8 @@ export const configuracaoBody = z
       .optional(),
     // Lista de turnos (a validação contra o horário da loja é no serviço) ou nulo para voltar ao mínimo único.
     turnos: z.array(turnoSchema).max(6).nullable().optional(),
+    // Turnos de sábado e domingo (independentes dos dias úteis); nulo volta a valer a lista dos dias úteis.
+    turnosFimDeSemana: z.array(turnoSchema).max(6).nullable().optional(),
     // Qual mínimo vale: o dos turnos ou o único do dia (o outro fica guardado).
     modoMinimo: z.enum(['turnos', 'unico']).optional(),
   })

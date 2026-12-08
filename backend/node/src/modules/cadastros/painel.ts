@@ -5,11 +5,7 @@ import { ConflictError } from '../../shared/errors/conflict-error.js';
 import { NotFoundError } from '../../shared/errors/not-found-error.js';
 import { ValidationError } from '../../shared/errors/validation-error.js';
 import { prisma } from '../../shared/database/prisma.js';
-import {
-  avisosDeTurnos,
-  turnosParaGravar,
-  type TurnosLoja,
-} from '../regras/turnos.js';
+import { avisosDeTurnos, turnosParaGravar, type TurnosLoja } from '../regras/turnos.js';
 import { manterAjustesAntigos, type CustosGravados } from '../custos/custos.schemas.js';
 import type { configuracaoBody } from '../escala/escala.schemas.js';
 import type { z } from 'zod';

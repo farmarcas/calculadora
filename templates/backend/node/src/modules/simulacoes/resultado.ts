@@ -241,7 +241,6 @@ export const calcularResultado = (a: {
   ];
 
   const sal = (f: string) => a.custos?.salarioMedio[f as keyof Custos['salarioMedio']] ?? null;
-  const fator = 1 + (a.custos?.encargosPct ?? 0) / 100;
   const custoVaga = (v: PessoaSim): number | null => {
     const r = calcularCusto({
       regra: a.regraId,

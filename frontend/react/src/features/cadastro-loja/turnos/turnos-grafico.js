@@ -23,6 +23,15 @@ export const horasDoTurno = (turno, janela) => {
   return eixoDaJanela(janela).filter((h) => faixas.some((f) => f.de <= h + 0.5 && h + 0.5 < f.ate));
 };
 
+// Onde a faixa do turno fica no eixo, em colunas (pode ter meia coluna: turno às 19:30 termina no meio da coluna das 19h).
+// Nulo se o turno não toca o horário da loja.
+export const faixaDoTurno = (turno, janela) => {
+  const eixo = eixoDaJanela(janela);
+  const faixas = janelaDoMinimo(turno, janela);
+  if (!eixo.length || !faixas.length) return null;
+  return { ini: Math.min(...faixas.map((f) => f.de)) - eixo[0], fim: Math.max(...faixas.map((f) => f.ate)) - eixo[0] };
+};
+
 // As `n` horas de maior faturamento do eixo (só as que vendem).
 export const horasDeMaiorFaturamento = (serie, janela, n = 3) =>
   new Set(

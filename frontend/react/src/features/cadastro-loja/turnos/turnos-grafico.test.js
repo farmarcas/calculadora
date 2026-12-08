@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adicionarTurno, alcasDosTurnos, eixoDaJanela, faturamentoDoTurno, horasDeMaiorFaturamento, horasDoTurno, moverBorda, moverLimite, moverTurno, sugerirTurnos } from "./turnos-grafico.js";
+import { adicionarTurno, alcasDosTurnos, eixoDaJanela, faturamentoDoTurno, horasDeMaiorFaturamento, faixaDoTurno, horasDoTurno, moverBorda, moverLimite, moverTurno, sugerirTurnos } from "./turnos-grafico.js";
 
 const janela = { abre: 7, fecha: 22 };
 const t = (nome, inicio, fim, minimos = { Farmacêutico: 1 }) => ({ nome, inicio, fim, minimos });
@@ -176,5 +176,20 @@ describe("arrastar a faixa do turno (spec 067)", () => {
     const noite = [{ nome: "N", inicio: "22:00", fim: "06:00", minimos: {} }];
     expect(moverBorda(noite, 0, "fim", 5, { abre: 0, fecha: 24 })).toBe(noite);
     expect(moverTurno(noite, 0, 1, { abre: 0, fecha: 24 })).toBe(noite);
+  });
+});
+
+describe("posição exata da faixa do turno", () => {
+  const janela = { abre: 7, fecha: 22 };
+  it("o turno com meia hora termina no meio da coluna, não na borda da hora", () => {
+    const f = faixaDoTurno({ nome: "T2", inicio: "11:00", fim: "19:30", minimos: {} }, janela);
+    expect(f).toEqual({ ini: 4, fim: 12.5 });
+  });
+  it("turno que passa do horário da loja fica cortado nas bordas do eixo", () => {
+    expect(faixaDoTurno({ nome: "A", inicio: "06:00", fim: "10:00", minimos: {} }, janela)).toEqual({ ini: 0, fim: 3 });
+    expect(faixaDoTurno({ nome: "A", inicio: "20:00", fim: "23:30", minimos: {} }, janela)).toEqual({ ini: 13, fim: 15 });
+  });
+  it("turno fora do horário não tem faixa", () => {
+    expect(faixaDoTurno({ nome: "A", inicio: "05:00", fim: "06:30", minimos: {} }, janela)).toBeNull();
   });
 });

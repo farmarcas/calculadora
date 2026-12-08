@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { emHoras, texto } from "../turnos.js";
 import { rotuloHora } from "./formato.js";
-import { alcasDosTurnos, eixoDaJanela, horasDeMaiorFaturamento, horasDoTurno, moverBorda, moverLimite, moverTurno } from "./turnos-grafico.js";
+import { alcasDosTurnos, eixoDaJanela, faixaDoTurno, horasDeMaiorFaturamento, horasDoTurno, moverBorda, moverLimite, moverTurno } from "./turnos-grafico.js";
 
 const ALTURA = 112;
 const peso = (c) => (c ? (c.valor ?? c.participacao ?? 0) : 0);
@@ -29,8 +29,8 @@ export default function GraficoDeTurnos({ turnos, janela, serie, selecionado, on
   const picos = horasDeMaiorFaturamento(serie, janela);
   const faixasDe = (lista) =>
     lista.map((t, i) => {
-      const h = horasDoTurno(t, janela);
-      return h.length ? { i, t, ini: h[0] - ini0, fim: h[h.length - 1] - ini0 + 1 } : null;
+      const f = faixaDoTurno(t, janela);
+      return f ? { i, t, ini: f.ini, fim: f.fim } : null;
     }).filter(Boolean);
   const faixas = faixasDe(turnos);
   const linhas = linhasDasFaixas(faixas);
@@ -38,12 +38,12 @@ export default function GraficoDeTurnos({ turnos, janela, serie, selecionado, on
   const prev = sugestao ? faixasDe(sugestao) : [];
   const alcas = editavel ? alcasDosTurnos(turnos) : [];
   const turnoDaHora = (h) => turnos.findIndex((_, i) => horasDoTurno(turnos[i], janela).includes(h));
-  const pos = (h) => `${((h - janela.abre) / (janela.fecha - janela.abre)) * 100}%`;
+  const pos = (h) => `${((h - ini0) / N) * 100}%`;
 
   const horaNoPonteiro = (e) => {
     const r = area.current.getBoundingClientRect();
     const x = Math.min(Math.max(e.clientX - r.left, 0), r.width);
-    return Math.round(janela.abre + (x / r.width) * (janela.fecha - janela.abre));
+    return Math.round(ini0 + (x / r.width) * N);
   };
   const arrastar = (alca) => (e) => {
     e.preventDefault();

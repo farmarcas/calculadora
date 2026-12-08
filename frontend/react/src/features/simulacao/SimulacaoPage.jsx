@@ -14,10 +14,13 @@ import { diasDasAbas, turnosParaGravar } from "./escala/escala-regras.js";
 import { darFolga, escalarNoDia } from "./escala/folga-livre-regras.js";
 import { pessoasParaFolgar, sugerirFolgas, textoDoRodizio } from "./escala/folgas-regras.js";
 import useSimulacao from "./useSimulacao.js";
+import ModalTurnosDaLoja from "./escala/ModalTurnosDaLoja.jsx";
+import { podeEditarTurnosDaLoja } from "./escala/turnos-modal-regras.js";
 
 // Simulação de um cenário (abre pelo botão "Analisar" do cenário): parâmetros, 3 passos e o painel de resultado.
 export default function SimulacaoPage({ id, perfil, podeEscrever, aviso, onVoltar, onMudou, onAbrir }) {
-  const { sim, erro, setErro, calculando, salvar } = useSimulacao(id);
+  const { sim, erro, setErro, calculando, salvar, recarregar } = useSimulacao(id);
+  const [turnosAberto, setTurnosAberto] = useState(null); // o botão do lápis que abriu a janela de turnos da loja (spec 068)
   const [salvando, setSalvando] = useState(false);
   const [irParaDia, setIrParaDia] = useState(null); // pedido da Escala da semana: abrir a Escala por hora neste dia
   const dono = perfil === "TENANT_ADMIN";
@@ -133,7 +136,8 @@ export default function SimulacaoPage({ id, perfil, podeEscrever, aviso, onVolta
 
       <FaixaDeDesligados quadro={sim.quadro} editavel={editavel} onReligar={religar} />
 
-      <EscalaPorHora sim={sim} editavel={editavel} dono={dono} calculando={calculando} erro={erro} onLimparErro={() => setErro(null)} onSalvar={salvar} onDesligar={desligar} onReligar={religar} irParaDia={irParaDia} />
+      <EscalaPorHora sim={sim} editavel={editavel} dono={dono} calculando={calculando} erro={erro} onLimparErro={() => setErro(null)} onSalvar={salvar} onDesligar={desligar} onReligar={religar} irParaDia={irParaDia} onEditarTurnos={podeEditarTurnosDaLoja(editavel, perfil) && sim.loja.id ? (botao) => setTurnosAberto(botao) : null} />
+      {turnosAberto && <ModalTurnosDaLoja lojaId={sim.loja.id} nomeDaLoja={sim.loja.nome} devolverFocoPara={turnosAberto} onFechar={() => setTurnosAberto(null)} onSalvo={async () => { await recarregar(); setTurnosAberto(null); onMudou?.(); }} />}
 
       <EscalaDaSemana sim={sim} editavel={editavel} onDia={abrirDia} onAlternarFolga={alternarFolga} onDesligar={desligar} onReligar={religar} folgas={{ podeSugerir, onSugerir: sugerirAsFolgas, calculando, desfazer: sugestaoViva ? desfazerSugestao : null, avisos: sugestaoViva?.avisos ?? [], rodizio: sugestaoViva?.rodizio ?? null }} onCadastrar={() => window.location.assign("/?tela=cadastros")} />
     </div>

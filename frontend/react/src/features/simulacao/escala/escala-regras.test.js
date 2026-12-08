@@ -57,10 +57,16 @@ describe("pessoas e turnos", () => {
 });
 
 describe("cobertura", () => {
-  it("abaixo do mínimo aparece com N !; reforçada marca a borda", () => {
+  it("a caixa mostra pessoas/exigido: 2/2 coberto, 3/2 sobra, 1/2 alerta; sem exigência só o número", () => {
+    const cels = celulasDaFuncao({ porHora: [cel(8, 2, 2), cel(9, 3, 2), cel(10, 1, 2), cel(11, 2, 0)] });
+    expect(cels.map((x) => x.texto)).toEqual(["2/2", "3/2", "1/2", "2"]);
+    expect(cels.map((x) => x.ok)).toEqual([true, true, false, true]);
+    expect(cels.map((x) => x.descricao)).toEqual(["2 de 2 pessoas", "3 de 2 pessoas", "1 de 2 pessoas, abaixo do mínimo", "2 pessoas"]);
+  });
+  it("abaixo do mínimo aparece em alerta (N/exigido); reforçada marca a borda", () => {
     const c = cob("Farmacêutico", horas(18, 21, (h) => (h >= 19 ? 0 : 1)));
     const cels = celulasDaFuncao(c, new Set([20]));
-    expect(cels.map((x) => x.texto)).toEqual(["1", "0 !", "0 !", "0 !"]);
+    expect(cels.map((x) => x.texto)).toEqual(["1/1", "0/1", "0/1", "0/1"]);
     expect(cels.find((x) => x.hora === 20).reforcada).toBe(true);
     expect(cels.find((x) => x.hora === 19).reforcada).toBe(false);
   });

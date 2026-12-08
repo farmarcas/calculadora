@@ -9,7 +9,7 @@
 - [x] T001 [US1,US3] Teste em `regras/turnos.test.ts`: `turnosDoFimDeSemana(t)` devolve `turnosFimDeSemana` ou, se ausente/vazio, `turnos`; tipo `TurnosLoja` com o campo opcional
 - [x] T002 [US2] Teste em `regras/requisitos.test.ts`: fatia com `grupo` só vale nos dias do grupo (0–4 úteis, 5–6 fim de semana); fatia sem `grupo` vale em todos os dias
 - [x] T003 [US2] Implementar T001/T002 em `regras/turnos.ts` e `regras/requisitos.ts` (`Fatia.grupo`, `emHora` filtra pelo dia, `exigenciasDaLoja` gera fatias dos dois grupos)
-- [x] T004 [US2] Teste e ajuste de `coberturaDeTurnos`/`avisosDeTurnos`/`validarTurnos` para olhar a lista do grupo de cada dia e prefixar erros do fim de semana com "Sábado e domingo:"
+- [x] T004 [US2] Teste e ajuste de `coberturaDeTurnos`/`avisosDeTurnos`/`validarTurnos` para olhar a lista do grupo de cada dia e prefixar erros do fim de semana com "Fim de semana:"
 
 ## Phase 2: Gravar e ler (API)
 
@@ -41,3 +41,9 @@ T001–T003 → T004 → T005 e T006 → T007 e T008 (paralelos) → T009 → T0
 ## MVP
 
 Fases 1 a 4: dois grupos independentes na tela, gravados, e usados pelos cálculos.
+
+## Ajustes pedidos depois da primeira entrega
+
+- [x] A1 O grupo "Sábado e domingo" passa a se chamar "Fim de semana" na tela e nas mensagens de erro
+- [x] A2 O filtro "Faturamento médio por hora" fica na mesma linha do seletor de grupo (Dias úteis / Fim de semana) e só mostra os tipos do grupo
+- [x] A3 As faixas do gráfico de turnos podem ser arrastadas: o corpo desloca o turno e as bordas mudam início e fim, de 1 em 1 hora, dentro do horário da loja (antes só dava para mover o limite entre turnos que se encostam)

@@ -281,7 +281,7 @@ describe('turnos separados: dias úteis e sábado e domingo (spec 067)', () => {
       { versao: 1, turnos: uteis, turnosFimDeSemana: ruim },
       dias(8, 20, 7),
     );
-    expect(erros).toEqual(['Sábado e domingo: Turno A: o início e o fim são iguais.']);
+    expect(erros).toEqual(['Fim de semana: Turno A: o início e o fim são iguais.']);
   });
 
   it('cobertura por dia usa a lista do grupo (sem lista própria, é igual a antes)', () => {
@@ -323,7 +323,7 @@ describe('turnosParaGravar: editar um grupo não mexe no outro (spec 067)', () =
   it('erro no fim de semana barra a gravação com o nome do grupo', () => {
     expect(() =>
       turnosParaGravar({ turnosFimDeSemana: [t('A', '08:00', '08:00')] }, guardados, d, falhar),
-    ).toThrow('Sábado e domingo:');
+    ).toThrow('Fim de semana:');
   });
 
   it('só modo, ou turnos nulos, seguem como antes', () => {

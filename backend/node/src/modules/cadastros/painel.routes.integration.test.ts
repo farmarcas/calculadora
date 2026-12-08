@@ -173,7 +173,7 @@ describe('salvar tudo: PUT /lojas/:id/painel (spec 017)', () => {
     // Erro no fim de semana barra e diz o grupo.
     const ruim = await salvar({ configuracao: { turnosFimDeSemana: [turno('A', '08:00', '08:00')] } });
     expect(ruim.status).toBe(400);
-    expect(JSON.stringify(ruim.body)).toContain('Sábado e domingo:');
+    expect(JSON.stringify(ruim.body)).toContain('Fim de semana:');
 
     // Nulo volta a valer a lista dos dias úteis.
     await salvar({ configuracao: { turnosFimDeSemana: null } });

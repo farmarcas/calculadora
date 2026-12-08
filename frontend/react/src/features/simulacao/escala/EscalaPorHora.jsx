@@ -12,7 +12,7 @@ const NOMES_LONGOS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado
 
 // "Escala por hora" (spec 039), dentro da Simulação: a grade do dia com venda e clientes por hora, a cobertura por função e
 // os turnos de cada pessoa. A contratação e os turnos valem só para esta simulação; nada vai ao Cadastro.
-export default function EscalaPorHora({ sim, editavel, dono, calculando = false, erro = null, onLimparErro, onSalvar, onDesligar = null, onReligar = null, irParaDia = null }) {
+export default function EscalaPorHora({ sim, editavel, dono, calculando = false, erro = null, onLimparErro, onSalvar, onDesligar = null, onReligar = null, irParaDia = null, onEditarTurnos = null }) {
   const abas = useMemo(() => diasDasAbas(sim.diasAbertos), [sim.diasAbertos]);
   const [dia, setDia] = useState(abas[0]?.dia ?? 0);
   const [selecionado, setSelecionado] = useState(null);
@@ -202,7 +202,7 @@ export default function EscalaPorHora({ sim, editavel, dono, calculando = false,
             <GradeDeHoras horas={horas} dono={dono} venda={vendaPorHora?.venda?.[dia]} clientes={vendaPorHora?.clientes?.[dia]} temBase={!!sim.resultado?.temBase} colunas={colunas} />
             {blocos.map(({ f, cob, pessoas, desligadas: foraDaSimulacao, simuladas, reforcadas, intervalos }) => (
               <div key={f}>
-                <LinhaDaFuncao funcao={f} pessoas={pessoas.length} cobertura={cob} reforcadas={reforcadas} intervalos={intervalos} recolhida={recolhidas.has(f)} onAlternar={() => alternar(f)} onContratar={editavel ? () => abrirContratar(f) : undefined} colunas={colunas} />
+                <LinhaDaFuncao funcao={f} pessoas={pessoas.length} cobertura={cob} reforcadas={reforcadas} intervalos={intervalos} recolhida={recolhidas.has(f)} onAlternar={() => alternar(f)} onContratar={editavel ? () => abrirContratar(f) : undefined} onEditarTurnos={onEditarTurnos} colunas={colunas} />
                 {formularioDe(f)}
                 {linhaDaPrevia(f)}
                 {!recolhidas.has(f) && (

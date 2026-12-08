@@ -110,7 +110,7 @@ export const turnosIniciais = (janela, minimos) => {
 // `grupo` "fds" (sábado e domingo) usa campos próprios ("fds-0-nome") e põe o nome do grupo na frente do texto.
 export const errosDosTurnos = (turnos, grupo = "uteis") => {
   const pre = grupo === "fds" ? "fds" : "turno";
-  const quem = grupo === "fds" ? "Sábado e domingo: " : "";
+  const quem = grupo === "fds" ? "Fim de semana: " : "";
   const e = [];
   const erro = (campo, texto) => e.push({ campo, texto: `${quem}${texto}` });
   if (turnos.length > MAX_TURNOS) erro(grupo === "fds" ? "fds" : "turnos", `Use no máximo ${MAX_TURNOS} turnos.`);

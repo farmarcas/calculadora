@@ -3,7 +3,8 @@
 
 const EPS = 1e-9;
 const arred = (n) => Math.round(n * 100) / 100;
-export const ORDEM_FUNCOES = ["Farmacêutico", "Atendimento", "Caixa"];
+import { ORDEM_FUNCOES } from "../../cargos.js";
+export { ORDEM_FUNCOES };
 export const LIMITE_PICO = 0.75;
 
 export const horaDeTexto = (t) => {

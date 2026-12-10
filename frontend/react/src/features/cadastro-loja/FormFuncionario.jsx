@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Botao } from "../../components/ui/index.jsx";
-import { CARGAS, DIAS_CURTOS, FUNCOES, OUTRO, ROTULO_OUTRO, errosDoFuncionario, formatarCpf } from "./equipe.js";
+import { CARGAS, DIAS_CURTOS, FUNCOES, OUTRA_CARGA, errosDoFuncionario, formatarCpf } from "./equipe.js";
 
 const CAMPO = "h-10 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)] focus:border-2 focus:border-[var(--system-500)] focus:outline-none aria-[invalid=true]:border-[var(--border-danger)]";
 
@@ -11,7 +11,13 @@ export default function FormFuncionario({ inicial, editando, salvando, onSalvar,
   const erros = tentou ? errosDoFuncionario(v) : [];
   const erro = (c) => erros.find((e) => e.campo === c)?.texto;
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
-  const cargas = CARGAS.includes(Number(v.cargaMensalH)) || !v.cargaMensalH ? CARGAS : [Number(v.cargaMensalH), ...CARGAS];
+  // "Outra": a carga não é uma das três de sempre; a pessoa digita as horas do mês. Já abre assim ao editar quem tem carga diferente.
+  const [outraCarga, setOutraCarga] = useState(() => !!inicial.cargaMensalH && !CARGAS.includes(Number(inicial.cargaMensalH)));
+  const escolherCarga = (e) => {
+    if (e.target.value === OUTRA_CARGA) { setOutraCarga(true); setV({ ...v, cargaMensalH: CARGAS.includes(Number(v.cargaMensalH)) ? "" : v.cargaMensalH }); return; }
+    setOutraCarga(false);
+    setV({ ...v, cargaMensalH: e.target.value });
+  };
 
   const enviar = (e) => {
     e.preventDefault();
@@ -36,15 +42,17 @@ export default function FormFuncionario({ inicial, editando, salvando, onSalvar,
           <select {...aria("cargo")} className={CAMPO} value={v.cargoSel} onChange={set("cargoSel")}>
             <option value="">Selecione</option>
             {FUNCOES.map((f) => <option key={f} value={f}>{f}</option>)}
-            <option value={OUTRO}>{ROTULO_OUTRO}</option>
           </select>
           <Erro c="cargo" />
         </label>
         <label className="flex flex-col gap-1 text-sm text-[var(--text-strong)]">Carga mensal
-          <select className={CAMPO} value={v.cargaMensalH} onChange={set("cargaMensalH")}>
+          <select className={CAMPO} value={outraCarga ? OUTRA_CARGA : v.cargaMensalH} onChange={escolherCarga}>
             <option value="">Não informada</option>
-            {cargas.map((c) => <option key={c} value={c}>{c}h{c === 220 ? " (44h por semana)" : c === 210 ? " (42h)" : c === 200 ? " (40h)" : ""}</option>)}
+            {CARGAS.map((c) => <option key={c} value={c}>{c}h{c === 220 ? " (44h por semana)" : c === 210 ? " (42h)" : c === 200 ? " (40h)" : ""}</option>)}
+            <option value={OUTRA_CARGA}>Outra (digitar as horas)</option>
           </select>
+          {outraCarga && <input {...aria("cargaMensalH")} type="number" inputMode="numeric" min="1" max="260" step="1" placeholder="Horas por mês, ex.: 120" aria-label="Horas por mês" className={CAMPO} value={v.cargaMensalH} onChange={set("cargaMensalH")} />}
+          <Erro c="cargaMensalH" />
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">

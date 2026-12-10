@@ -1,5 +1,7 @@
 // Regras de exibição da linha de cenário (spec 037), puras e sem React. A tela só desenha o que sai daqui.
 
+import { NOME_SINGULAR } from "../../cargos.js";
+
 export const MENOS = "−"; // sinal de menos tipográfico (U+2212)
 const NOMES_DIA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const ZERO = 0.005;
@@ -108,7 +110,7 @@ export const faixaDosDias = (novos = [], antes = []) =>
 
 // ---- Contratar -------------------------------------------------------------------------------------------------------
 
-export const NOME_DA_FUNCAO = { Farmacêutico: "farmacêutico", Atendimento: "atendente", Caixa: "caixa", Apoio: "apoio" };
+export const NOME_DA_FUNCAO = NOME_SINGULAR;
 export const nomeDaFuncao = (f) => NOME_DA_FUNCAO[f] ?? String(f).toLowerCase();
 
 // Uma linha por contratação: "1 atendente", "2 caixas", "1 farmacêutico · parcial". Sem contratação: "Nenhuma contratação".

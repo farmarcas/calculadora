@@ -1,7 +1,11 @@
 // Regras da equipe (sem React): CPF, máscara, vínculo cargo → função e validação do formulário de funcionário.
-export const FUNCOES = ["Farmacêutico", "Atendimento", "Caixa"];
+import { FUNCOES } from "../cargos.js";
+export { FUNCOES };
 // Cargas mensais que o motor entende (÷ 5 = semanal): 220 = 44h, 210 = 42h, 200 = 40h.
 export const CARGAS = [220, 210, 200];
+// Valor do seletor que abre o campo para digitar as horas do mês (1 a 260, o que o servidor aceita).
+export const OUTRA_CARGA = "outra";
+export const CARGA_MAXIMA = 260;
 export const DIAS_CURTOS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 export const soDigitos = (v) => String(v ?? "").replace(/\D/g, "");
@@ -37,18 +41,17 @@ export const resumoDeDias = (dias = []) => {
   return `${d.slice(0, -1).map((x, i) => nome(x, i === 0)).join(", ")} e ${nome(d[d.length - 1], false)}`;
 };
 
-// Cargo escolhido no formulário: uma função da escala, ou "outro" (fora do cálculo). Não há texto livre de cargo.
-export const OUTRO = "outro";
-export const ROTULO_OUTRO = "Outros Cargos (Fora do Cálculo)";
-// Cargo que a lista mostra: o do dropdown (função da escala) ou "Outros Cargos (Fora do Cálculo)".
-export const cargoDoFuncionario = (f) => (FUNCOES.includes(f.funcaoEscala) ? f.funcaoEscala : ROTULO_OUTRO);
-export const funcaoDoSelect = (sel) => (sel === OUTRO || !sel ? null : sel);
+// Cargo escolhido no formulário: um dos seis cargos da escala (todos entram no cálculo). Não há texto livre de cargo.
+// Cargo que a lista mostra: o da escala ou "Sem cargo" (cadastro antigo sem cargo definido).
+export const ROTULO_SEM_CARGO = "Sem cargo";
+export const cargoDoFuncionario = (f) => (FUNCOES.includes(f.funcaoEscala) ? f.funcaoEscala : ROTULO_SEM_CARGO);
+export const funcaoDoSelect = (sel) => (FUNCOES.includes(sel) ? sel : null);
 
 export const formularioVazio = () => ({ nome: "", cpf: "", cargoSel: "", cargaMensalH: "220", entrada: "08:00", saida: "17:00", iniIntervalo: "", fimIntervalo: "", dias: [0, 1, 2, 3, 4], matricula: "", horarioFixo: false });
 export const formularioDe = (f) => ({
   nome: f.nome ?? "",
   cpf: f.cpf ? formatarCpf(f.cpf) : "",
-  cargoSel: FUNCOES.includes(f.funcaoEscala) ? f.funcaoEscala : OUTRO,
+  cargoSel: FUNCOES.includes(f.funcaoEscala) ? f.funcaoEscala : "",
   cargaMensalH: f.cargaMensalH ? String(f.cargaMensalH) : "",
   entrada: f.entrada ?? "",
   saida: f.saida ?? "",
@@ -81,6 +84,7 @@ export const errosDoFuncionario = (v) => {
   if (!v.nome || v.nome.trim().length < 2) e.push({ campo: "nome", texto: "Informe o nome completo." });
   if (v.cpf && !cpfValido(v.cpf)) e.push({ campo: "cpf", texto: "CPF inválido. Confira os números." });
   if (!v.cargoSel) e.push({ campo: "cargo", texto: "Escolha o cargo." });
+  if (v.cargaMensalH !== "" && v.cargaMensalH != null && !(Number.isInteger(Number(v.cargaMensalH)) && Number(v.cargaMensalH) >= 1 && Number(v.cargaMensalH) <= CARGA_MAXIMA)) e.push({ campo: "cargaMensalH", texto: `Informe as horas do mês, de 1 a ${CARGA_MAXIMA}, só números inteiros.` });
   if (!!v.entrada !== !!v.saida) e.push({ campo: v.entrada ? "saida" : "entrada", texto: "Informe a entrada e a saída juntas." });
   else if (v.entrada && v.entrada === v.saida) e.push({ campo: "saida", texto: "A saída precisa ser diferente da entrada." });
   const erroIntervalo = erroDoIntervalo(v);
@@ -95,7 +99,7 @@ export const funcionarioParaApi = (v, lojaId, novo) => {
     nome: v.nome.trim(),
     lojaId,
     funcaoEscala: funcaoDoSelect(v.cargoSel),
-    cargo: v.cargoSel === OUTRO ? ROTULO_OUTRO : v.cargoSel,
+    cargo: v.cargoSel,
     dias: v.dias,
     horarioFixo: v.horarioFixo === true,
   };

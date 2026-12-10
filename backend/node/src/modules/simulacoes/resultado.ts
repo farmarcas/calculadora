@@ -157,7 +157,7 @@ export const calcularResultado = (a: {
   coberturaReal?: Record<string, FaltaReal>;
 }): ResultadoSimulacao => {
   const tabela = a.parametros ?? PARAMETROS_PADRAO;
-  // Pessoa com função antiga (Apoio, Perfumaria) fica fora do cálculo, mesmo em simulação salva antes.
+  // Pessoa com função antiga fora da lista (Perfumaria) fica fora do cálculo, mesmo em simulação salva antes.
   const ativos = a.quadro.filter((p) => !p.desligado && funcaoNoCalculo(p.funcao));
   const atuais = ativos.filter((p) => !p.vaga);
   const horasDe = (ds: DiaAberto[]) => arred(ds.reduce((s, d) => s + (d.fecha - d.abre), 0));

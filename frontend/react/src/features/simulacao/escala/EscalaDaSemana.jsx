@@ -3,7 +3,9 @@ import LinhaDaSemana from "./LinhaDaSemana.jsx";
 import { DIAS_DA_SEMANA, montarSemana, semEscala } from "./semana-regras.js";
 
 const COLUNAS = "minmax(190px, 240px) repeat(7, minmax(92px, 1fr)) 110px";
-const LEGENDA = [["Farmacêutico", "farmaceutico"], ["Atendimento", "atendimento"], ["Caixa", "caixa"]];
+const LEGENDA = [["Farmacêutico", "farmaceutico"], ["Atendimento", "atendimento"], ["Caixa", "caixa"], ["Administrativo", "administrativo"], ["Apoio", "apoio"], ["Outros", "outros"]];
+
+const FUNCOES_FIXAS_NA_LEGENDA = ["Farmacêutico", "Atendimento", "Caixa"]; // os cargos novos só entram na legenda quando a loja os tem
 
 // "Escala da semana" (spec 041), na Simulação, logo depois da "Escala por hora": a semana de cada pessoa, com folgas, intervalos
 // e a Contratação simulada. Usa a mesma escala da Escala por hora; sem R$, igual para todos os perfis.
@@ -24,7 +26,7 @@ export default function EscalaDaSemana({ sim, editavel, onDia, onCadastrar, onDe
           {folgas?.podeSugerir && <button type="button" onClick={folgas.onSugerir} disabled={folgas.calculando} className="cursor-pointer rounded-btn border-0 bg-[var(--primary-ra-800)] px-3 py-1.5 text-sm font-bold text-white disabled:opacity-60">Sugerir folgas</button>}
         </div>
         <ul className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0 text-xs text-[var(--text-secondary)]">
-          {LEGENDA.map(([nome, chave]) => (
+          {LEGENDA.filter(([nome]) => FUNCOES_FIXAS_NA_LEGENDA.includes(nome) || grupos.some((g) => g.funcao === nome)).map(([nome, chave]) => (
             <li key={nome} className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-3 rounded-[3px] border" style={{ background: `var(--escala-semana-${chave}-fundo)`, borderColor: `var(--escala-semana-${chave}-texto)` }} />{nome}</li>
           ))}
           <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3 w-3 rounded-[3px] border border-dashed border-[var(--border-default)]" />Folga</li>

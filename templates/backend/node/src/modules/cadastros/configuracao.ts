@@ -1,10 +1,7 @@
 // Configuração da loja lida de uma linha da planilha: convenção de 8h24, meta de pessoas por hora de cada função e,
 // só para o dono, salário médio por função e encargos. Coluna vazia não entra (mantém o valor da loja).
-export const FUNCOES_CONFIG = [
-  ['farmaceutico', 'Farmacêutico'],
-  ['atendimento', 'Atendimento'],
-  ['caixa', 'Caixa'],
-] as const;
+import { FUNCOES_CONFIG } from './funcoes.js';
+export { FUNCOES_CONFIG };
 
 const SIM = /^(sim|s|x|true|1|yes)$/i;
 const NAO = /^(nao|não|n|false|0|no)$/i;

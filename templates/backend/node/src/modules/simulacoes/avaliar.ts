@@ -2,12 +2,15 @@ import type { DiaAberto } from '../regras/capacidade.js';
 import { tetoEfetivo, type Regra } from '../regras/perfis.js';
 import { requisitos, type Minimos } from '../regras/requisitos.js';
 import { intervaloDesconta } from '../regras/intervalo.js';
+import { DOZE36, ehDoze36, menorDescansoH, semanaB } from '../regras/doze36.js';
 
 export type PessoaSim = {
   matricula: string;
   nome: string;
   funcao: string | null;
   cargaH: number;
+  // Spec 066: "12x36" quando a pessoa trabalha nesse regime; ausente = Padrão.
+  regime?: string;
   // Vaga simulada: nunca existe no cadastro. Desligado: pessoa do cadastro fora desta simulação.
   vaga?: boolean;
   desligado?: boolean;
@@ -98,7 +101,8 @@ export const avaliarSimulacao = (a: {
   const porPessoa = quadro.map((p) => {
     const meus = turnos.filter((t) => t.matricula === p.matricula);
     const horas = arred(meus.reduce((s, t) => s + horasLiquidas(t), 0));
-    const limite = Math.min(p.cargaH, tetoEfetivo(regra));
+    const doze = ehDoze36(p.regime);
+    const limite = doze ? DOZE36.capacidadeSemanalH : Math.min(p.cargaH, tetoEfetivo(regra));
 
     for (const t of meus) {
       if (!(t.saida > t.entrada))
@@ -107,7 +111,13 @@ export const avaliarSimulacao = (a: {
           dia: t.dia,
         });
       const liq = horasLiquidas(t);
-      if (liq > regra.maxDia + EPS)
+      if (doze && t.saida - t.entrada > DOZE36.maxTurnoH + EPS)
+        aviso(
+          'doze36',
+          `${p.nome}: turno de ${arred(t.saida - t.entrada)}h em ${NOMES_DIA[t.dia]} passa de ${DOZE36.maxTurnoH} horas, o limite do 12x36.`,
+          { matricula: p.matricula, dia: t.dia },
+        );
+      if (!doze && liq > regra.maxDia + EPS)
         erro(
           'jornada-diaria',
           `${p.nome}: ${arred(liq)}h em ${NOMES_DIA[t.dia]}, acima do máximo de ${maxTxt} por dia.`,
@@ -138,13 +148,28 @@ export const avaliarSimulacao = (a: {
     }
 
     const diasTrab = new Set(meus.map((t) => t.dia));
-    if (diasTrab.size > regra.dias)
+    if (doze) {
+      if (diasTrab.size > DOZE36.maxDias)
+        aviso(
+          'doze36',
+          `${p.nome} trabalha ${diasTrab.size} dias: o 12x36 permite no máximo ${DOZE36.maxDias} por semana.`,
+          { matricula: p.matricula },
+        );
+      const descanso = menorDescansoH(meus);
+      if (descanso < DOZE36.descansoH - EPS)
+        aviso(
+          'doze36',
+          `${p.nome}: o 12x36 pede ${DOZE36.descansoH} horas de descanso entre os turnos, e aqui há só ${arred(descanso)}h.`,
+          { matricula: p.matricula },
+        );
+    }
+    if (!doze && diasTrab.size > regra.dias)
       erro(
         'folgas',
         `${p.nome} trabalha ${diasTrab.size} dias: a regra de ${regra.nome} exige ${7 - regra.dias} folga(s) por semana.`,
         { matricula: p.matricula },
       );
-    if (horas > limite + EPS)
+    if (!doze && horas > limite + EPS)
       erro(
         'jornada-semanal',
         `${p.nome}: ${horas}h na semana, acima de ${arred(limite)}h (${p.cargaH < tetoEfetivo(regra) ? 'carga contratada' : `teto da regra de ${regra.nome}`}).`,
@@ -154,7 +179,7 @@ export const avaliarSimulacao = (a: {
     for (let d = 0; d < 7; d++) {
       const hoje = meus.find((t) => t.dia === d);
       const amanha = meus.find((t) => t.dia === (d + 1) % 7);
-      if (hoje && amanha && 24 - hoje.saida + amanha.entrada < INTERJORNADA - EPS)
+      if (!doze && hoje && amanha && 24 - hoje.saida + amanha.entrada < INTERJORNADA - EPS)
         erro(
           'interjornada',
           `${p.nome}: só ${arred(24 - hoje.saida + amanha.entrada)}h de descanso entre ${NOMES_DIA[d]} e ${NOMES_DIA[(d + 1) % 7]} (mínimo ${INTERJORNADA}h).`,
@@ -173,21 +198,60 @@ export const avaliarSimulacao = (a: {
     ...new Set([...req.funcoes, ...quadro.map((p) => p.funcao).filter((f): f is string => !!f)]),
   ];
   const funcaoDe = new Map(quadro.map((p) => [p.matricula, p.funcao]));
-  const cobertura: Record<number, CoberturaDia> = {};
+
+  // A cobertura de uma semana: quantas pessoas há em cada hora de cada dia aberto, contra o que cada função exige.
+  const coberturaDaSemana = (turnosDaSemana: TurnoSim[]) => {
+    const out: Record<number, CoberturaDia> = {};
+    for (const d of dias) {
+      const doDia = turnosDaSemana.filter((t) => t.dia === d.dia);
+      const horas: number[] = [];
+      for (let h = Math.floor(d.abre); h < Math.ceil(d.fecha - EPS); h++) horas.push(h);
+      out[d.dia] = funcoes.map((funcao) => {
+        // Maior exigência do cargo no dia (igual ao mínimo de sempre quando não há turnos).
+        const minimo = Math.max(0, ...horas.map((h) => req.emHora(funcao, d.dia, h)));
+        const meus = doDia.filter((t) => funcaoDe.get(t.matricula) === funcao);
+        const porHora = horas.map((hora) => {
+          const pessoas = meus.filter((t) => presente(t, hora)).length;
+          const exigido = req.emHora(funcao, d.dia, hora);
+          return { hora, pessoas, ok: pessoas >= exigido, exigido };
+        });
+        return { funcao, minimo, porHora };
+      });
+    }
+    return out;
+  };
+
+  // Spec 066: com alguém em 12x36 o ciclo tem duas semanas. A semana B repete os turnos de quem é Padrão e troca os dias de
+  // quem é 12x36 (os dias que a A não usa). A cobertura que vale é a pior das duas, hora a hora.
+  const doze = new Set(quadro.filter((p) => ehDoze36(p.regime)).map((p) => p.matricula));
+  const temCiclo = turnos.some((t) => doze.has(t.matricula));
+  const semanaBTurnos = temCiclo
+    ? [
+        ...turnos.filter((t) => !doze.has(t.matricula)),
+        ...[...doze].flatMap((m) => semanaB(turnos.filter((t) => t.matricula === m))),
+      ]
+    : [];
+  const coberturaA = coberturaDaSemana(turnos);
+  const coberturaB = temCiclo ? coberturaDaSemana(semanaBTurnos) : null;
+  const cobertura: Record<number, CoberturaDia> = coberturaB
+    ? Object.fromEntries(
+        dias.map((d) => [
+          d.dia,
+          coberturaA[d.dia]!.map((fa, i) => ({
+            ...fa,
+            porHora: fa.porHora.map((ca, j) => {
+              const pessoas = Math.min(ca.pessoas, coberturaB[d.dia]![i]!.porHora[j]!.pessoas);
+              return { ...ca, pessoas, ok: pessoas >= ca.exigido };
+            }),
+          })),
+        ]),
+      )
+    : coberturaA;
 
   for (const d of dias) {
     const doDia = turnos.filter((t) => t.dia === d.dia);
-    const horas: number[] = [];
-    for (let h = Math.floor(d.abre); h < Math.ceil(d.fecha - EPS); h++) horas.push(h);
-    cobertura[d.dia] = funcoes.map((funcao) => {
-      // Maior exigência do cargo no dia (igual ao mínimo de sempre quando não há turnos).
-      const minimo = Math.max(0, ...horas.map((h) => req.emHora(funcao, d.dia, h)));
+    for (const { funcao, minimo, porHora } of cobertura[d.dia]!) {
       const meus = doDia.filter((t) => funcaoDe.get(t.matricula) === funcao);
-      const porHora = horas.map((hora) => {
-        const pessoas = meus.filter((t) => presente(t, hora)).length;
-        const exigido = req.emHora(funcao, d.dia, hora);
-        return { hora, pessoas, ok: pessoas >= exigido, exigido };
-      });
       const faltas = porHora.filter((c) => !c.ok).map((c) => c.hora);
       const minimoNasFaltas = Math.max(0, ...faltas.map((h) => req.emHora(funcao, d.dia, h)));
       if (faltas.length)
@@ -207,8 +271,7 @@ export const avaliarSimulacao = (a: {
             { dia: d.dia },
           );
       }
-      return { funcao, minimo, porHora };
-    });
+    }
   }
 
   const erros = achados.filter((x) => x.tipo === 'erro');
@@ -218,5 +281,15 @@ export const avaliarSimulacao = (a: {
     podeGravar: erros.length === 0,
     porPessoa,
     cobertura,
+    // Spec 066: só existe quando há alguém em 12x36. A semana B é derivada (somente leitura).
+    ...(coberturaB
+      ? {
+          ciclo: {
+            semanas: ['A', 'B'],
+            cobertura: { A: coberturaA, B: coberturaB },
+            turnos: { B: semanaBTurnos },
+          },
+        }
+      : {}),
   };
 };

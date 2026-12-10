@@ -6,6 +6,7 @@ import { geDe } from '../../shared/middlewares/ge.js';
 import { exigirPerfil, type Perfil } from '../../shared/middlewares/perfil.js';
 import { readValidated, validate } from '../../shared/middlewares/validate.js';
 import { FUNCOES_NO_CALCULO } from '../cadastros/funcoes.js';
+import { ehDoze36, REGIME_DOZE36 } from '../regras/doze36.js';
 import { escalaRepository } from '../escala/escala.repository.js';
 import type { PessoaSim } from './avaliar.js';
 import * as S from './simulacoes.schemas.js';
@@ -32,6 +33,7 @@ const cadastroDoGe = (geId: string) => ({
       nome: r.nome,
       funcao: r.funcaoEscala,
       cargaH: r.cargaSemanalH ?? 44,
+      ...(ehDoze36(r.regime) ? { regime: REGIME_DOZE36 } : {}),
     }));
   },
   async situacaoPessoas(matriculas: string[]) {

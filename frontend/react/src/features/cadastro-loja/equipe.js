@@ -47,10 +47,13 @@ export const resumoDeDias = (dias = []) => {
 // Cargo escolhido no formulário: um dos seis cargos da escala (todos entram no cálculo). Não há texto livre de cargo.
 // Cargo que a lista mostra: o da escala ou "Sem cargo" (cadastro antigo sem cargo definido).
 export const ROTULO_SEM_CARGO = "Sem cargo";
+// Spec 066: só "12x36" liga o regime; qualquer outro texto (vazio, "6x1", "CLT") é Padrão.
+export const ehDoze36 = (r) => String(r ?? "").toLowerCase().replace(/[\s_]/g, "").replace(/[×*]/g, "x") === "12x36";
+
 export const cargoDoFuncionario = (f) => (FUNCOES.includes(f.funcaoEscala) ? f.funcaoEscala : ROTULO_SEM_CARGO);
 export const funcaoDoSelect = (sel) => (FUNCOES.includes(sel) ? sel : null);
 
-export const formularioVazio = () => ({ nome: "", cpf: "", cargoSel: "", cargaMensalH: "220", entrada: "08:00", saida: "17:00", iniIntervalo: "", fimIntervalo: "", dias: [0, 1, 2, 3, 4], matricula: "", horarioFixo: false, sexo: "" });
+export const formularioVazio = () => ({ nome: "", cpf: "", cargoSel: "", cargaMensalH: "220", entrada: "08:00", saida: "17:00", iniIntervalo: "", fimIntervalo: "", dias: [0, 1, 2, 3, 4], matricula: "", horarioFixo: false, regime: "", sexo: "" });
 export const formularioDe = (f) => ({
   nome: f.nome ?? "",
   cpf: f.cpf ? formatarCpf(f.cpf) : "",
@@ -63,6 +66,7 @@ export const formularioDe = (f) => ({
   dias: f.dias ?? [],
   matricula: f.matricula ?? "",
   horarioFixo: f.horarioFixo === true,
+  regime: f.regime ?? "",
   sexo: f.sexo === "F" || f.sexo === "M" ? f.sexo : "",
 });
 
@@ -107,6 +111,7 @@ export const funcionarioParaApi = (v, lojaId, novo, comSexo = false) => {
     cargo: v.cargoSel,
     dias: v.dias,
     horarioFixo: v.horarioFixo === true,
+    regime: v.regime ?? "",
   };
   if (v.cpf) b.cpf = v.cpf;
   // Ao editar, "Não informado" limpa; ao criar, só vai se foi escolhido.

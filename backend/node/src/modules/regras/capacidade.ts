@@ -1,3 +1,4 @@
+import { DOZE36, ehDoze36 } from './doze36.js';
 import { PARAMETROS_PADRAO } from './parametros.js';
 import { duracaoTurno, regraPara, tetoEfetivo, type Regra } from './perfis.js';
 import { camadasDoDia, requisitos, type Minimos } from './requisitos.js';
@@ -11,7 +12,8 @@ import {
 } from '../escala/semana-com-folgas.js';
 
 export type DiaAberto = { dia: number; abre: number; fecha: number }; // dia 0 = segunda
-export type Pessoa = { funcao: string; cargaH: number; matricula?: string };
+// Spec 066: `regime` "12x36" conta 42 h por semana (a média do ciclo) em vez do teto da regra.
+export type Pessoa = { funcao: string; cargaH: number; matricula?: string; regime?: string };
 
 export type OrigemMeta = 'lei' | 'dono' | 'nivel_de_hoje' | 'nenhuma';
 
@@ -165,7 +167,11 @@ export const verificarRegra = (
       );
     }
 
-    const horasDe = quadro.map((p) => Math.min(p.cargaH, regra.teto, regra.dias * regra.maxDia));
+    const horasDe = quadro.map((p) =>
+      ehDoze36(p.regime)
+        ? DOZE36.capacidadeSemanalH
+        : Math.min(p.cargaH, regra.teto, regra.dias * regra.maxDia),
+    );
     let capacidadeH = horasDe.reduce((s, h) => s + h, 0);
     const capacidadeT = horasDe.reduce(
       (s, h) => s + Math.min(regra.dias, Math.floor(h / TL + EPS)),
@@ -199,7 +205,11 @@ export const verificarRegra = (
         horaExtraH = real.horaExtraH;
         faltaAposHoraExtraH = real.faltaAposHoraExtraH;
       } else if (gapH > EPS) {
-        const d = decidirPorHoras({ gapH, jornadaIntegralH: porPessoa, pessoas: quadro.length });
+        const d = decidirPorHoras({
+          gapH,
+          jornadaIntegralH: porPessoa,
+          pessoas: quadro.filter((p) => !ehDoze36(p.regime)).length,
+        });
         horaExtraH = d.horaExtraH;
         gapParaContratar = arred(gapH - d.horaExtraH);
       }

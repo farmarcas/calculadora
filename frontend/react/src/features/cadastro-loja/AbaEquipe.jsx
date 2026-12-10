@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client.js";
 import { Aviso, Botao, Ficha, Modal, Toast } from "../../components/ui/index.jsx";
 import ModalImportarCadastro from "../cadastros/ModalImportarCadastro.jsx";
-import { cargoDoFuncionario, formularioDe, formularioVazio, funcionarioParaApi, mascararCpf, resumoDeDias, rotuloDoSexo } from "./equipe.js";
+import { cargoDoFuncionario, ehDoze36, formularioDe, formularioVazio, funcionarioParaApi, mascararCpf, resumoDeDias, rotuloDoSexo } from "./equipe.js";
 import { gravaSexoDaEquipe, veSexoDaEquipe } from "../../api/perfis.js";
 import FormFuncionario from "./FormFuncionario.jsx";
 
@@ -119,7 +119,7 @@ export default function AbaEquipe({ lojaId, podeEscrever, aoMudar, perfil }) {
                 {f.nome}
                 {!f.funcaoEscala && <span className="ml-2 align-middle" title="Não entra no cálculo da escala"><Ficha tom="atencao">Fora do cálculo</Ficha></span>}
               </div>
-              <span className="text-sm text-[var(--text-strong)]"><span className="cl-eq-rot">Cargo</span>{cargoDoFuncionario(f)}</span>
+              <span className="text-sm text-[var(--text-strong)]"><span className="cl-eq-rot">Cargo</span>{cargoDoFuncionario(f)}{ehDoze36(f.regime) && <span className="ml-2 align-middle"><Ficha tom="neutro">12x36</Ficha></span>}</span>
               <span className="text-sm text-[var(--text-strong)]"><span className="cl-eq-rot">CPF</span>{mascararCpf(f.cpf)}</span>
               {verSexo && <span className="text-sm text-[var(--text-secondary)]"><span className="cl-eq-rot">Sexo</span>{rotuloDoSexo(f.sexo)}</span>}
               <span className="text-sm text-[var(--text-strong)]"><span className="cl-eq-rot">Carga mensal</span>{f.cargaMensalH ? `${f.cargaMensalH}h` : "—"}</span>

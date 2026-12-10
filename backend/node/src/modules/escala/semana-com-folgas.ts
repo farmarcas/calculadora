@@ -1,3 +1,4 @@
+import { ehDoze36, semanaB } from '../regras/doze36.js';
 // A semana com folgas (spec 043): pega a equipe e os horários do Cadastro, aplica as folgas e o rodízio de domingo (as mesmas
 // regras da spec 042, na tela), mede a cobertura real hora a hora e posiciona as contratações onde ainda falta gente.
 // Puro e sem banco: é a fonte única do cenário (cartão) e da Simulação aberta por Personalizar.
@@ -21,6 +22,8 @@ export type HorarioPessoa = {
   fimIntervalo: number | null;
   // Horário fixo no Cadastro: o esticamento (spec 046) não mexe no turno dessa pessoa.
   fixo?: boolean;
+  // Spec 066: "12x36" = horário fixo no ciclo de duas semanas; nenhum ajuste de jornada, folga ou esticamento mexe nele.
+  regime?: string;
   // Só para os avisos (spec 055): "Nome: não deu para afastar as folgas sem faltar gente." Sem nome, o aviso usa a função.
   nome?: string;
 };
@@ -90,24 +93,40 @@ export const turnosDosHorarios = (horarios: HorarioPessoa[]): TurnoSim[] =>
 
 // A cobertura de uma função: em cada dia aberto e hora, pessoas presentes (intervalo fora) contra o exigido. O farmacêutico
 // exige ao menos 1 em todas as horas.
+// Spec 066: com `doze36` (as matrículas em 12x36) a cobertura que vale é a pior das duas semanas do ciclo: a B repete os
+// turnos de quem é Padrão e troca os dias de quem é 12x36.
 export const coberturaDaFuncao = (
   funcao: string,
   turnosDaFuncao: TurnoSim[],
   dias: DiaAberto[],
   minimos: Minimos,
+  doze36?: ReadonlySet<string>,
 ): CoberturaFuncao => {
   const req = requisitos(minimos);
+  const daSemana = (turnos: TurnoSim[]): CoberturaFuncao =>
+    Object.fromEntries(
+      dias.map((d) => [
+        d.dia,
+        horasDoDia(d).map((hora) => {
+          const exigido0 = req.emHora(funcao, d.dia, hora);
+          return {
+            hora,
+            exigido: funcao === FARMACEUTICO ? Math.max(1, exigido0) : exigido0,
+            pessoas: turnos.filter((t) => t.dia === d.dia && presente(t, hora)).length,
+          };
+        }),
+      ]),
+    );
+  const a = daSemana(turnosDaFuncao);
+  if (!doze36?.size || !turnosDaFuncao.some((t) => doze36.has(t.matricula))) return a;
+  const b = daSemana([
+    ...turnosDaFuncao.filter((t) => !doze36.has(t.matricula)),
+    ...[...doze36].flatMap((m) => semanaB(turnosDaFuncao.filter((t) => t.matricula === m))),
+  ]);
   return Object.fromEntries(
-    dias.map((d) => [
-      d.dia,
-      horasDoDia(d).map((hora) => {
-        const exigido0 = req.emHora(funcao, d.dia, hora);
-        return {
-          hora,
-          exigido: funcao === FARMACEUTICO ? Math.max(1, exigido0) : exigido0,
-          pessoas: turnosDaFuncao.filter((t) => t.dia === d.dia && presente(t, hora)).length,
-        };
-      }),
+    Object.entries(a).map(([dia, celulas]) => [
+      dia,
+      celulas.map((c, i) => ({ ...c, pessoas: Math.min(c.pessoas, b[Number(dia)]![i]!.pessoas) })),
     ]),
   );
 };
@@ -156,6 +175,7 @@ export const aplicarFolgas = (a: {
   const diasDe = (m: string) => new Set(atuais.filter((t) => t.matricula === m).map((t) => t.dia));
   const falta = new Map<string, number>(
     a.horarios
+      .filter((h) => !ehDoze36(h.regime))
       .map((h): [string, number] => [h.matricula, diasDe(h.matricula).size - a.regra.dias])
       .filter(([, n]) => n > 0),
   );
@@ -344,12 +364,18 @@ export const ajustarJornada = (
   regra: Pick<Regra, 'dias' | 'maxDia' | 'teto'>,
 ): TurnoSim[] => {
   const cargaDe = new Map(horarios.map((h) => [h.matricula, h.cargaH]));
+  const doze = new Set(horarios.filter((h) => ehDoze36(h.regime)).map((h) => h.matricula));
   const teto = tetoEfetivo(regra as Regra);
   const quarto = (h: number) => Math.ceil(h * 4 - EPS) / 4;
   const porPessoa = new Map<string, TurnoSim[]>();
   for (const t of turnos) porPessoa.set(t.matricula, [...(porPessoa.get(t.matricula) ?? []), t]);
   const saida: TurnoSim[] = [];
   for (const [m, ts] of porPessoa) {
+    // Spec 066: quem é 12x36 tem turno de até 12 h; a regra de 44h/42h/40h não o corta.
+    if (doze.has(m)) {
+      saida.push(...ts);
+      continue;
+    }
     let lista = ts.map((t) =>
       liquidaDe(t) > regra.maxDia + EPS ? cortaFim(t, quarto(liquidaDe(t) - regra.maxDia)) : t,
     );
@@ -409,7 +435,7 @@ export const esticarTurnos = (a: {
 
   for (const funcao of exigidas) {
     const gente = a.horarios
-      .filter((h) => h.funcao === funcao && !h.fixo)
+      .filter((h) => h.funcao === funcao && !h.fixo && !ehDoze36(h.regime))
       .map((h) => ({ h, limite: Math.min(h.cargaH, teto) }))
       .filter((x) => atuais.some((t) => t.matricula === x.h.matricula))
       .sort(
@@ -491,7 +517,9 @@ export const esticarTurnos = (a: {
   // começo, sem passar do limite da pessoa, do horário da loja nem do descanso de 11 h. Em minutos inteiros.
   const minuto = (h: number) => Math.floor(h * 60 + 1e-6) / 60;
   const pessoas2 = a.horarios
-    .filter((h) => !h.fixo && atuais.some((t) => t.matricula === h.matricula))
+    .filter(
+      (h) => !h.fixo && !ehDoze36(h.regime) && atuais.some((t) => t.matricula === h.matricula),
+    )
     .sort((x, y) => x.matricula.localeCompare(y.matricula));
   for (const h of pessoas2) {
     const limite = Math.min(h.cargaH, teto);
@@ -734,13 +762,14 @@ export const semanaComFolgas = (a: {
   const req = requisitos(a.minimos);
   const exigidas = [...new Set([FARMACEUTICO, ...req.funcoes])];
   const funcaoDe = new Map(a.horarios.map((h) => [h.matricula, h.funcao]));
+  const doze36 = new Set(a.horarios.filter((h) => ehDoze36(h.regime)).map((h) => h.matricula));
   const porPessoa = tetoEfetivo(a.regra);
   const cheia = Math.min(44, Math.floor(porPessoa));
   const funcoes: Record<string, ResultadoFuncao> = {};
 
   for (const funcao of exigidas) {
     const daFuncao = folgas.turnos.filter((t) => funcaoDe.get(t.matricula) === funcao);
-    const cob0 = coberturaDaFuncao(funcao, daFuncao, a.dias, a.minimos);
+    const cob0 = coberturaDaFuncao(funcao, daFuncao, a.dias, a.minimos, doze36);
     const faltaH = faltaDaFuncao(cob0);
     const base: ResultadoFuncao = {
       funcao,
@@ -757,15 +786,19 @@ export const semanaComFolgas = (a: {
       continue;
     }
     // Spec 063: quanto a hora extra de quem já está escalado fecha da falta que sobra, dia a dia (2 h por dia, 10 h por semana).
-    const nDaEquipe = a.horarios.filter((h) => h.funcao === funcao).length;
+    // Spec 066: quem é 12x36 não faz hora extra (o turno já é de 12 h).
+    const nDaEquipe = a.horarios.filter((h) => h.funcao === funcao && !ehDoze36(h.regime)).length;
     const comHoraExtra = (turnos: TurnoSim[], pessoas: number) => {
-      const cob = coberturaDaFuncao(funcao, turnos, a.dias, a.minimos);
+      const cob = coberturaDaFuncao(funcao, turnos, a.dias, a.minimos, doze36);
       const faltaPorDiaH = Array.from({ length: 7 }, (_, d) =>
         arred((cob[d] ?? []).reduce((s, c) => s + Math.max(0, c.exigido - c.pessoas), 0)),
       );
       const pessoasPorDia = Array.from(
         { length: 7 },
-        (_, d) => new Set(turnos.filter((t) => t.dia === d).map((t) => t.matricula)).size,
+        (_, d) =>
+          new Set(
+            turnos.filter((t) => t.dia === d && !doze36.has(t.matricula)).map((t) => t.matricula),
+          ).size,
       );
       return coberturaComHoraExtra({
         faltaH: faltaDaFuncao(cob),
@@ -815,12 +848,12 @@ export const semanaComFolgas = (a: {
       let turnos = [...daFuncao];
       const tentativa: VagaComTurnos[] = [];
       cargas.forEach((cargaH, i) => {
-        const cob = coberturaDaFuncao(funcao, turnos, a.dias, a.minimos);
+        const cob = coberturaDaFuncao(funcao, turnos, a.dias, a.minimos, doze36);
         const ts = turnosParaVaga({ cargaH, cobertura: cob, dias: a.dias, regra: a.regra });
         tentativa.push({ funcao, cargaH, turnos: ts });
         turnos = [...turnos, ...ts.map((t) => ({ matricula: `V${i}`, ...t }))];
       });
-      const restante = faltaDaFuncao(coberturaDaFuncao(funcao, turnos, a.dias, a.minimos));
+      const restante = faltaDaFuncao(coberturaDaFuncao(funcao, turnos, a.dias, a.minimos, doze36));
       // Com hora extra, o que sobra das vagas só precisa caber na hora extra de quem está escalado (equipe e vagas).
       const he = a.horaExtra
         ? comHoraExtra(turnos, nDaEquipe + tentativa.length)

@@ -1,6 +1,7 @@
 import type { DiaAberto } from '../regras/capacidade.js';
 import { requisitos, type Minimos } from '../regras/requisitos.js';
 import { intervaloDesconta } from '../regras/intervalo.js';
+import { ehDoze36, semanaB } from '../regras/doze36.js';
 
 export type TurnoPessoa = {
   funcao: string;
@@ -9,6 +10,8 @@ export type TurnoPessoa = {
   saida: number;
   iniIntervalo: number | null;
   fimIntervalo: number | null;
+  // Spec 066: "12x36" = a cobertura vale a pior das duas semanas do ciclo.
+  regime?: string | null;
 };
 
 // `exigido` só vem quando a exigência muda ao longo do dia (turnos).
@@ -32,6 +35,21 @@ const cobre = (t: TurnoPessoa, dia: number, h: number) =>
     t.fimIntervalo! > h
   );
 
+// Semana B do ciclo (spec 066): quem é Padrão trabalha igual; quem é 12x36 trabalha nos dias que a semana A não usa.
+const cobreNaSemanaB = (t: TurnoPessoa, dia: number, h: number) =>
+  ehDoze36(t.regime)
+    ? cobre(
+        {
+          ...t,
+          dias: semanaB(t.dias.map((d) => ({ dia: d, entrada: t.entrada, saida: t.saida }))).map(
+            (x) => x.dia,
+          ),
+        },
+        dia,
+        h,
+      )
+    : cobre(t, dia, h);
+
 // Pessoas presentes no pior dia de cada hora, já descontado o intervalo.
 export const cobertura = (dias: DiaAberto[], turnos: TurnoPessoa[], minimos: Minimos) => {
   const req = requisitos(minimos);
@@ -53,7 +71,12 @@ export const cobertura = (dias: DiaAberto[], turnos: TurnoPessoa[], minimos: Min
           const abertos = dias.filter((d) => d.abre <= hora && hora + 1 <= d.fecha + 1e-9);
           if (abertos.length === 0) return { hora, pessoas: null, ok: null };
           const pessoas = Math.min(
-            ...abertos.map((d) => doFuncao.filter((t) => cobre(t, d.dia, hora)).length),
+            ...abertos.map((d) =>
+              Math.min(
+                doFuncao.filter((t) => cobre(t, d.dia, hora)).length,
+                doFuncao.filter((t) => cobreNaSemanaB(t, d.dia, hora)).length,
+              ),
+            ),
           );
           if (req.uniforme) return { hora, pessoas, ok: pessoas >= minimo };
           const exigido = Math.max(...abertos.map((d) => req.emHora(funcao, d.dia, hora)));

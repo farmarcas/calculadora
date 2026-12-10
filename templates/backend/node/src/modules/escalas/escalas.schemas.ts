@@ -27,7 +27,7 @@ const pessoa = z
   .object({
     funcionarioId: z.string().uuid(),
     cargo: z.enum(CARGOS).optional(),
-    regime: z.enum(REGIMES).default('5x2_40h'),
+    regime: z.enum(REGIMES).default('5x2_42h'),
     folgaFixaDow: z.number().int().min(0).max(6).nullable().default(null),
     ultimoDomingoFolga: data.nullable().default(null),
     equilibrarDomingos: z.boolean().default(true),

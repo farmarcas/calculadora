@@ -82,6 +82,9 @@ export const gerarModelo = async (): Promise<Buffer> => {
     [
       '"Horário fixo": Sim ou Não. Quem tem horário fixo não é remanejado na redistribuição da escala.',
     ],
+    [
+      '"Sexo" (opcional): Feminino ou Masculino (também vale F ou M). Só o dono do grupo grava; para os outros perfis a coluna é ignorada. Usado só na regra de folga aos domingos da Escala Inteligente. Em branco mantém o que já está cadastrado.',
+    ],
     [''],
     ['Quem importa o quê'],
     [

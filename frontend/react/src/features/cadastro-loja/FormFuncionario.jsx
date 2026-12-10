@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Botao } from "../../components/ui/index.jsx";
-import { CARGAS, DIAS_CURTOS, FUNCOES, OUTRO, ROTULO_OUTRO, errosDoFuncionario, formatarCpf } from "./equipe.js";
+import { CARGAS, DIAS_CURTOS, FUNCOES, OUTRO, ROTULO_OUTRO, SEXOS, errosDoFuncionario, formatarCpf } from "./equipe.js";
 
 const CAMPO = "h-10 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)] focus:border-2 focus:border-[var(--system-500)] focus:outline-none aria-[invalid=true]:border-[var(--border-danger)]";
 
 // Formulário de funcionário (novo ou edição). Grava na hora ao salvar; erros em texto ligados ao campo.
-export default function FormFuncionario({ inicial, editando, salvando, onSalvar, onCancelar }) {
+export default function FormFuncionario({ inicial, editando, salvando, onSalvar, onCancelar, comSexo = false }) {
   const [v, setV] = useState(inicial);
   const [tentou, setTentou] = useState(false);
   const erros = tentou ? errosDoFuncionario(v) : [];
@@ -46,6 +46,14 @@ export default function FormFuncionario({ inicial, editando, salvando, onSalvar,
             {cargas.map((c) => <option key={c} value={c}>{c}h{c === 220 ? " (44h por semana)" : c === 210 ? " (42h)" : c === 200 ? " (40h)" : ""}</option>)}
           </select>
         </label>
+        {comSexo && (
+          <label className="flex flex-col gap-1 text-sm text-[var(--text-strong)]">Sexo
+            <select data-campo-func="sexo" aria-describedby="ajuda-func-sexo" className={CAMPO} value={v.sexo ?? ""} onChange={set("sexo")}>
+              {SEXOS.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
+            </select>
+            <span id="ajuda-func-sexo" className="text-xs text-[var(--text-secondary)]">Usado só na regra de folga aos domingos da Escala Inteligente.</span>
+          </label>
+        )}
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className="flex flex-col gap-1 text-sm text-[var(--text-strong)]">Entrada<input {...aria("entrada")} type="time" className={`${CAMPO} w-32`} value={v.entrada} onChange={set("entrada")} /><Erro c="entrada" /></label>

@@ -34,6 +34,7 @@ export const horariosEntrada = z.union([horariosNovo, horariosAntigo]).transform
   return n;
 });
 
+export const SEXOS = ['F', 'M'] as const;
 export const REGIMES = ['simples', 'presumido', 'real'] as const;
 
 const horaHHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário inválido (use HH:MM)');
@@ -94,6 +95,8 @@ export const funcionarioSchema = z
     regime: z.string().trim().max(30).optional(),
     // Horário fixo: a redistribuição da escala não remaneja esta pessoa.
     horarioFixo: z.boolean().optional(),
+    // Dado pessoal: só o dono e o operador gravam e veem (F ou M; null limpa).
+    sexo: z.enum(SEXOS).nullable().optional(),
   })
   .strict();
 export type FuncionarioBody = z.infer<typeof funcionarioSchema>;

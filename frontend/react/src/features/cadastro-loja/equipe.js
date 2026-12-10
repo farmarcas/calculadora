@@ -2,6 +2,9 @@
 export const FUNCOES = ["Farmacêutico", "Atendimento", "Caixa"];
 // Cargas mensais que o motor entende (÷ 5 = semanal): 220 = 44h, 210 = 42h, 200 = 40h.
 export const CARGAS = [220, 210, 200];
+// Sexo (dado pessoal, usado só na regra de folga aos domingos): "" = não informado.
+export const SEXOS = [{ valor: "", rotulo: "Não informado" }, { valor: "F", rotulo: "Feminino" }, { valor: "M", rotulo: "Masculino" }];
+export const rotuloDoSexo = (s) => (s === "F" ? "Feminino" : s === "M" ? "Masculino" : "—");
 export const DIAS_CURTOS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 export const soDigitos = (v) => String(v ?? "").replace(/\D/g, "");
@@ -44,7 +47,7 @@ export const ROTULO_OUTRO = "Outros Cargos (Fora do Cálculo)";
 export const cargoDoFuncionario = (f) => (FUNCOES.includes(f.funcaoEscala) ? f.funcaoEscala : ROTULO_OUTRO);
 export const funcaoDoSelect = (sel) => (sel === OUTRO || !sel ? null : sel);
 
-export const formularioVazio = () => ({ nome: "", cpf: "", cargoSel: "", cargaMensalH: "220", entrada: "08:00", saida: "17:00", iniIntervalo: "", fimIntervalo: "", dias: [0, 1, 2, 3, 4], matricula: "", horarioFixo: false });
+export const formularioVazio = () => ({ nome: "", cpf: "", cargoSel: "", cargaMensalH: "220", entrada: "08:00", saida: "17:00", iniIntervalo: "", fimIntervalo: "", dias: [0, 1, 2, 3, 4], matricula: "", horarioFixo: false, sexo: "" });
 export const formularioDe = (f) => ({
   nome: f.nome ?? "",
   cpf: f.cpf ? formatarCpf(f.cpf) : "",
@@ -57,6 +60,7 @@ export const formularioDe = (f) => ({
   dias: f.dias ?? [],
   matricula: f.matricula ?? "",
   horarioFixo: f.horarioFixo === true,
+  sexo: f.sexo === "F" || f.sexo === "M" ? f.sexo : "",
 });
 
 const minutos = (t) => (/^\d{2}:\d{2}$/.test(t ?? "") ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : null);
@@ -89,7 +93,8 @@ export const errosDoFuncionario = (v) => {
 };
 
 // Formulário → corpo da API. Matrícula nova é gerada (a tela não pede); ao editar, o horário em branco limpa.
-export const funcionarioParaApi = (v, lojaId, novo) => {
+// `comSexo`: só o dono grava o sexo; para os demais perfis o campo nem vai no corpo (a API recusaria).
+export const funcionarioParaApi = (v, lojaId, novo, comSexo = false) => {
   const b = {
     matricula: v.matricula || `EQ-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase(),
     nome: v.nome.trim(),
@@ -100,6 +105,8 @@ export const funcionarioParaApi = (v, lojaId, novo) => {
     horarioFixo: v.horarioFixo === true,
   };
   if (v.cpf) b.cpf = v.cpf;
+  // Ao editar, "Não informado" limpa; ao criar, só vai se foi escolhido.
+  if (comSexo && (v.sexo || !novo)) b.sexo = v.sexo || null;
   if (v.cargaMensalH) b.cargaMensalH = Number(v.cargaMensalH);
   if (v.entrada || v.saida || !novo) {
     b.entrada = v.entrada || null;

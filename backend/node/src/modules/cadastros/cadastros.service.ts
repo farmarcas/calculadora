@@ -12,6 +12,7 @@ import { formatarCnpj, normalizarCnpj } from '../ge/cnpj.js';
 import { semanalDeMensal } from './carga.js';
 import { soDigitos } from './documentos.js';
 import { validarIntervalo } from './intervalo.js';
+import { veSexo } from './sexo.js';
 import { processarLinhas, type FuncionarioInput, type LojaInput } from './processar.js';
 
 export type LojaRegistro = LojaBody & {
@@ -294,6 +295,7 @@ const executarImportacao = async (
       `Faturamento, salário médio e encargos foram ignorados em ${semPermissaoDeValores.size} loja(s): só o dono do grupo grava esses valores.`,
     );
 
+  let semPermissaoDeSexo = false;
   for (const f of proc.funcionarios as FuncionarioInput[]) {
     // A loja de lotação: pelo CNPJ (modelo novo) ou, planilha antiga, pelo código.
     const lojaId = f.lojaCnpj
@@ -310,10 +312,19 @@ const executarImportacao = async (
       });
       continue;
     }
-    const { lojaCodigo: _omit, lojaCnpj: _omitCnpj, linha: _linha, ...dados } = f;
+    const { lojaCodigo: _omit, lojaCnpj: _omitCnpj, linha: _linha, sexoInvalido, ...dados } = f;
     void _omit;
     void _omitCnpj;
     void _linha;
+    // Sexo é dado pessoal: só o dono e o operador gravam. Valor que não se entende vira aviso (a linha entra sem o sexo).
+    if (sexoInvalido)
+      avisos.push(
+        `Funcionário ${f.matricula}: o valor "${sexoInvalido}" na coluna Sexo não foi entendido e foi ignorado (use Feminino ou Masculino).`,
+      );
+    if (dados.sexo && !veSexo(perfil)) {
+      delete dados.sexo;
+      semPermissaoDeSexo = true;
+    }
     const corpo = { ...dados, lojaId };
     const existente = await repo.buscarFuncionarioPorMatricula(f.matricula);
     if (existente) {
@@ -324,6 +335,9 @@ const executarImportacao = async (
       resumo.funcionarios.novos++;
     }
   }
+
+  if (semPermissaoDeSexo)
+    avisos.push('A coluna Sexo foi ignorada: só o dono do grupo informa o sexo dos funcionários.');
 
   if (simular) return { resumo, arquivo: imp.arquivo };
   await repo.fecharImportacao(id, mapeamento, resumo);

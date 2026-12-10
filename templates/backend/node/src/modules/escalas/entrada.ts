@@ -13,6 +13,8 @@ export interface PessoaDaEscala {
   folgaFixaDow: number | null;
   ultimoDomingoFolga: string | null;
   equilibrarDomingos: boolean;
+  // Não sai na resposta da API (dado pessoal); só alimenta o motor.
+  sexo: 'F' | 'M' | null;
   ausencias: {
     id: string;
     tipo: string;
@@ -89,7 +91,12 @@ export const entradaDaEscala = (e: EscalaCompleta, ctx: ContextoDaLoja): Entrada
   );
   return {
     dias,
-    pessoas: e.pessoas.map((p) => ({ id: p.id, cargo: p.cargo, folgaFixaDow: p.folgaFixaDow })),
+    pessoas: e.pessoas.map((p) => ({
+      id: p.id,
+      cargo: p.cargo,
+      folgaFixaDow: p.folgaFixaDow,
+      sexo: p.sexo,
+    })),
     grade,
     turnos,
     curva: ctx.curva,

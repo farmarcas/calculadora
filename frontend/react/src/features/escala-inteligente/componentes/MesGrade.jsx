@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
-import { LETRA_DIA, NOME_DIA, textoDaCelula } from "../util.js";
-import { celulaEmDestaque, diasComDestaque, ehAjustada, faixaDoDia, marcaDaCelula, rotuloDaCelula, totaisDoDia } from "../mes/qualidade.js";
+import { Fragment, useRef, useState } from "react";
+import { LETRA_DIA, NOME_DIA, semanasDoMes, textoDaCelula } from "../util.js";
+import { celulaEmDestaque, diasComDestaque, ehAjustada, faixaDoDia, inicioDeGrupo, marcaDaCelula, rotuloDaCelula, totaisDoDia } from "../mes/qualidade.js";
 import { proximaPosicao } from "../mes/teclado.js";
 import { MesCelula } from "./MesCelula.jsx";
 import { MesIcone } from "./MesIcone.jsx";
 import { MesLegenda } from "./MesLegenda.jsx";
+import { MesLegendaDosTurnos } from "./MesLegendaDosTurnos.jsx";
 
 // Grade mensal (computador): uma linha por pessoa, uma coluna por dia. Tabela de verdade (leitor de tela anuncia linha e coluna);
 // as células são botões e só uma está no tab: as setas, Home, End, PageUp e PageDown andam pela grade.
@@ -24,7 +25,7 @@ function CabecalhoDoDia({ dia, nota, esmaecido, onVerDia }) {
     <th
       scope="col"
       title={nota === undefined ? undefined : `${NOME_DIA[dia.dow]}, ${dia.n} · nota ${nota}%`}
-      className={`border-b border-r border-[#E5E8EB] p-0 align-bottom font-normal ${dia.dow === 0 ? "bg-[#F0F3F6]" : "bg-white"} ${esmaecido ? "opacity-40" : ""}`}
+      className={`border-b border-r border-[#E5E8EB] p-0 align-bottom font-normal ${dia.dow === 0 ? "bg-[#F0F3F6] border-r-2 border-r-[#7B8794]" : "bg-white"} ${esmaecido ? "opacity-40" : ""}`}
     >
       <div className="flex flex-col items-center justify-end gap-px px-0 py-1">
         {faixa && (
@@ -49,10 +50,11 @@ function CabecalhoDoDia({ dia, nota, esmaecido, onVerDia }) {
   );
 }
 
-export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula, notasDia, destaque, selecao, folgas, menosFolgas, tituloDeImpressao, onSelecionar, onVerDia }) {
+export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula, notasDia, destaque, selecao, folgas, menosFolgas, tituloDeImpressao, separarPorCargo, onSelecionar, onVerDia }) {
   const [pos, setPos] = useState({ linha: 0, coluna: 0 });
   const tabela = useRef(null);
   const colunasEmDestaque = destaque ? diasComDestaque(destaque) : null;
+  const semanas = semanasDoMes(dias);
   const maiorFolga = Math.max(0, ...pessoas.map((p) => folgas[p.id] ?? 0));
 
   const aoTeclar = (e) => {
@@ -78,6 +80,19 @@ export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula
             <col style={{ width: LARGURA_TOTAL }} />
           </colgroup>
           <thead>
+            <tr aria-hidden="true">
+              <th className="sticky left-0 z-[3] border-b border-r border-[#E5E8EB] bg-white" />
+              {semanas.map((w) => {
+                const par = w.n % 2 === 0;
+                const texto = w.colunas >= 4 ? `Semana ${w.n} · ${w.inicio} a ${w.fim}` : w.colunas === 1 ? `S${w.n}` : `S${w.n} · ${w.inicio}-${w.fim}`;
+                return (
+                  <th key={w.n} colSpan={w.colunas} title={`Semana ${w.n}: de ${w.inicio} a ${w.fim}${w.completa ? " (segunda a domingo)" : ""}`} className={`overflow-hidden whitespace-nowrap border-b border-r-2 border-[#E5E8EB] border-r-[#7B8794] px-1 py-1 text-center text-[10px] font-bold ${par ? "bg-[#EEF1F5] text-[#344563]" : "bg-[#DCEBFF] text-[#074AC6]"}`}>
+                    {texto}
+                  </th>
+                );
+              })}
+              <th className="border-b border-[#E5E8EB] bg-white" />
+            </tr>
             <tr>
               <th scope="col" className="sticky left-0 z-[3] border-b border-r border-[#E5E8EB] bg-white px-3 py-2 text-left align-bottom text-xs font-normal text-[#5E6C84]">Nota do dia</th>
               {dias.map((d) => (
@@ -90,8 +105,20 @@ export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula
             {pessoas.map((p, linha) => {
               const total = folgas[p.id] ?? 0;
               const menos = menosFolgas.has(p.id);
+              const grupo = separarPorCargo ? inicioDeGrupo(pessoas, linha) : null;
               return (
-                <tr key={p.id}>
+                <Fragment key={p.id}>
+                {grupo && (
+                  <tr>
+                    <th scope="colgroup" colSpan={dias.length + 2} className="border-b border-[#E5E8EB] bg-[#F0F3F6] p-0 text-left font-normal">
+                      <div className="sticky left-0 flex w-max items-baseline gap-3 px-3 py-2">
+                        <span className="text-sm font-bold text-[#172B4D]">{grupo.cargo}</span>
+                        <span className="text-xs text-[#5E6C84]">{grupo.total} {grupo.total === 1 ? "pessoa" : "pessoas"}</span>
+                      </div>
+                    </th>
+                  </tr>
+                )}
+                <tr>
                   <th scope="row" className="sticky left-0 z-[2] h-[38px] overflow-hidden border-b border-r border-[#E5E8EB] bg-white px-3 text-left font-normal">
                     <span className="block truncate text-[13px] font-medium text-[#172B4D]">{p.nome}</span>
                     <span className="block truncate text-[11px] text-[#5E6C84]">{p.matricula} · {p.cargo}</span>
@@ -102,7 +129,7 @@ export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula
                     const marca = marcaDaCelula(achados);
                     const posicao = `${linha}:${coluna}`;
                     return (
-                      <td key={d.n} className="border-b border-r border-[#E5E8EB] p-0">
+                      <td key={d.n} className={`border-b border-r border-[#E5E8EB] p-0 ${d.dow === 0 ? "border-r-2 border-r-[#7B8794]" : ""}`}>
                         <MesCelula
                           id={`${p.id}:${d.n}`}
                           posicao={posicao}
@@ -132,6 +159,7 @@ export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula
                     </span>
                   </td>
                 </tr>
+                </Fragment>
               );
             })}
           </tbody>
@@ -140,7 +168,7 @@ export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula
               <th scope="row" className="sticky left-0 z-[2] border-b border-r border-[#E5E8EB] bg-[#FAFBFC] px-3 py-2 text-left text-xs font-bold text-[#172B4D]">Trabalhando</th>
               {dias.map((d) => {
                 const t = totaisDoDia(pessoas, grade, codigos, d.n);
-                return <td key={d.n} className="border-b border-r border-[#F0F3F6] py-2 text-center text-xs font-bold text-[#172B4D]">{t.trabalhando}</td>;
+                return <td key={d.n} className={`border-b border-r border-[#F0F3F6] py-2 text-center text-xs font-bold text-[#172B4D] ${d.dow === 0 ? "border-r-2 border-r-[#7B8794]" : ""}`}>{t.trabalhando}</td>;
               })}
               <td className="border-b border-[#E5E8EB]" />
             </tr>
@@ -148,7 +176,7 @@ export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula
               <th scope="row" className="sticky left-0 z-[2] border-r border-[#E5E8EB] bg-[#FAFBFC] px-3 py-2 text-left text-xs font-bold text-[#172B4D]">Folgas/ausências</th>
               {dias.map((d) => {
                 const t = totaisDoDia(pessoas, grade, codigos, d.n);
-                return <td key={d.n} className="border-r border-[#F0F3F6] py-2 text-center text-xs font-medium text-[#344563]">{t.folgas}</td>;
+                return <td key={d.n} className={`border-r border-[#F0F3F6] py-2 text-center text-xs font-medium text-[#344563] ${d.dow === 0 ? "border-r-2 border-r-[#7B8794]" : ""}`}>{t.folgas}</td>;
               })}
               <td />
             </tr>
@@ -156,6 +184,7 @@ export function MesGrade({ dias, pessoas, grade, codigos, modo, achadosPorCelula
         </table>
       </div>
       <MesLegenda />
+      {modo === "codigo" && <MesLegendaDosTurnos codigos={codigos} />}
     </section>
   );
 }

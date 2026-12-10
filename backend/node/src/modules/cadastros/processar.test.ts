@@ -327,6 +327,33 @@ describe('importação em massa: configuração da loja e horário fixo', () => 
     ]);
     expect(r.erros).toEqual([{ aba: 'F', linha: 5, motivo: 'Horário fixo: use Sim ou Não' }]);
   });
+
+  it('funcionário: coluna Sexo lê F e M, vazio não informa e valor estranho vira aviso sem derrubar a linha', () => {
+    const rodarSexo = (funcs: string[][]) =>
+      processarLinhas(
+        [
+          { nome: 'L', cabecalhos: [], linhas: [] },
+          { nome: 'F', cabecalhos: [], linhas: funcs },
+        ],
+        {
+          lojas: null,
+          funcionarios: { aba: 'F', colunas: { matricula: 0, nome: 1, loja: 2, sexo: 3 } },
+        } as never,
+      );
+    const r = rodarSexo([
+      ['F1', 'Ana', '001', 'Feminina'],
+      ['F2', 'Beto', '001', 'masc.'],
+      ['F3', 'Cris', '001', ''],
+      ['F4', 'Dani', '001', 'outro'],
+    ]);
+    expect(r.erros).toEqual([]);
+    expect(r.funcionarios.map((f) => [f.matricula, f.sexo, f.sexoInvalido])).toEqual([
+      ['F1', 'F', undefined],
+      ['F2', 'M', undefined],
+      ['F3', undefined, undefined],
+      ['F4', undefined, 'outro'],
+    ]);
+  });
 });
 
 // CNPJs válidos para os testes (o segundo difere do primeiro só nos dígitos finais).

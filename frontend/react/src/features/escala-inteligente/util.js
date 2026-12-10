@@ -98,11 +98,12 @@ export const ROTULO_ACHADO = {
   folgaFixa: "Folga fixa fora do dia combinado",
   domingoSeguido: "Domingo seguido sem folga",
   domingosDesbalanceados: "Domingos desbalanceados",
+  domingoFeminino: "Domingo seguido sem folga quinzenal (CLT art. 386)",
   horarioRepetido: "Mesmo horário repetido vários dias",
   repouso: "Menos folgas do que o repouso da semana",
 };
 export const TIPOS_ERRO = ["descanso", "farmaceutico", "intervalo"];
-export const TIPOS_AVISO = ["falta", "folgaFixa", "domingoSeguido", "domingosDesbalanceados", "horarioRepetido", "repouso"];
+export const TIPOS_AVISO = ["falta", "folgaFixa", "domingoSeguido", "domingosDesbalanceados", "domingoFeminino", "horarioRepetido", "repouso"];
 
 export const contarPorTipo = (achados) => {
   const r = {};
@@ -119,3 +120,21 @@ export const comMenosFolgas = (folgasPorPessoa) => {
   const max = v.length ? Math.max(...v) : 0;
   return new Set(Object.entries(folgasPorPessoa).filter(([, n]) => max - n >= 2).map(([id]) => id));
 };
+
+// Semanas do mês de segunda a domingo: a primeira e a última podem ser parciais. Cada uma: { n, inicio, fim, colunas, completa }.
+export const semanasDoMes = (dias) => {
+  const semanas = [];
+  for (const d of dias) {
+    const atual = semanas[semanas.length - 1];
+    if (!atual || d.dow === 1) semanas.push({ n: semanas.length + 1, inicio: d.n, fim: d.n, colunas: 1, completa: false });
+    else {
+      atual.fim = d.n;
+      atual.colunas += 1;
+    }
+  }
+  for (const w of semanas) w.completa = w.colunas === 7;
+  return semanas;
+};
+
+// Última coluna de cada semana (o domingo): onde a grade desenha o traço de quebra.
+export const ehFimDeSemana = (dia) => dia.dow === 0;

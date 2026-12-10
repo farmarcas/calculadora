@@ -41,6 +41,7 @@ const funcSel = {
   dias: true,
   regime: true,
   horarioFixo: true,
+  sexo: true,
 } as const;
 
 const comoLoja = (

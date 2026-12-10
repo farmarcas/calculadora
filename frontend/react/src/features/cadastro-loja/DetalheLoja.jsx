@@ -105,7 +105,7 @@ export default function DetalheLoja({ lojaId, aba, onAba, perfil, painel, carreg
       <CamposPendentes mapa={mapaDeCampos}>
       <div className="flex-1 px-6 py-6">
         {aba === "dados" && <AbaDados painel={painel} rascunho={rascunho} dono={dono} operador={operador} podeEditar={podeEditar} mostrarErros={tentou} />}
-        {aba === "equipe" && <AbaEquipe lojaId={lojaId} podeEscrever={podeEquipe} aoMudar={aoMudarEquipe} />}
+        {aba === "equipe" && <AbaEquipe lojaId={lojaId} podeEscrever={podeEquipe} aoMudar={aoMudarEquipe} perfil={perfil} />}
         {aba === "regras" && <AbaRegras painel={painel} rascunho={rascunho} dono={dono} podeEditar={podeEquipe} mostrarErros={tentou} onEnviarBase={onEnviarBase} />}
       </div>
       </CamposPendentes>

@@ -9,6 +9,8 @@ export const TIPOS_AUSENCIA = [
 ];
 export const rotuloDoTipo = (id) => TIPOS_AUSENCIA.find((t) => t.id === id)?.rotulo ?? "Outro";
 // Valor nulo = sem dia fixo: a folga vai mudando de dia durante o mês (o servidor escolhe os dias de menos venda e mais gente).
+// Regime que vem marcado para todo mundo ao montar a equipe (a pessoa troca quando for outro).
+export const REGIME_PADRAO = "5x2_42h";
 export const SEM_DIA_FIXO = null;
 export const DIAS_DE_FOLGA = [
   [1, "Segunda"],
@@ -49,7 +51,7 @@ export const mesDaData = (data) => data.slice(0, 7);
 export const regimeValido = (r) => {
   if (REGIMES.some((x) => x.id === r)) return r;
   const norm = String(r ?? "").toLowerCase().replace(/\s+/g, "_");
-  return REGIMES.find((x) => x.id === norm)?.id ?? "5x2_40h";
+  return REGIMES.find((x) => x.id === norm)?.id ?? REGIME_PADRAO;
 };
 export const cargoValido = (c) => (CARGOS.includes(c) ? c : "Atendente");
 

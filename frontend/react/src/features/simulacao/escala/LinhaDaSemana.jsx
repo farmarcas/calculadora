@@ -2,6 +2,9 @@ const CORES = {
   Farmacêutico: { fundo: "var(--escala-semana-farmaceutico-fundo)", texto: "var(--escala-semana-farmaceutico-texto)" },
   Atendimento: { fundo: "var(--escala-semana-atendimento-fundo)", texto: "var(--escala-semana-atendimento-texto)" },
   Caixa: { fundo: "var(--escala-semana-caixa-fundo)", texto: "var(--escala-semana-caixa-texto)" },
+  Administrativo: { fundo: "var(--escala-semana-administrativo-fundo)", texto: "var(--escala-semana-administrativo-texto)" },
+  Apoio: { fundo: "var(--escala-semana-apoio-fundo)", texto: "var(--escala-semana-apoio-texto)" },
+  Outros: { fundo: "var(--escala-semana-outros-fundo)", texto: "var(--escala-semana-outros-texto)" },
 };
 const NOMES_LONGOS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
 

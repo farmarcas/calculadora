@@ -100,13 +100,19 @@ export const horasCobertas = (t) => {
 
 // As células da linha-resumo: o número de pessoas e, abaixo do mínimo, "N !". `reforcadas` são as horas em que a contratação
 // simulada está presente (borda tracejada azul).
+const pessoasTxt = (n) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
+// Em palavras (dica e leitor de tela): "1 de 2 pessoas, abaixo do mínimo".
+export const descricaoDaCelula = (c) => (c.exigido > 0 ? `${c.pessoas} de ${pessoasTxt(c.exigido)}${c.ok ? "" : ", abaixo do mínimo"}` : pessoasTxt(c.pessoas));
+
 export const celulasDaFuncao = (cobFuncao, reforcadas = new Set()) =>
   cobFuncao.porHora.map((c) => ({
     hora: c.hora,
     pessoas: c.pessoas,
     exigido: c.exigido,
     ok: c.ok,
-    texto: c.ok ? String(c.pessoas) : `${c.pessoas} !`,
+    // "2/2" coberto, "3/2" com sobra, "1/2" abaixo do mínimo (alerta); sem exigência naquela hora, só o número.
+    texto: c.exigido > 0 ? `${c.pessoas}/${c.exigido}` : String(c.pessoas),
+    descricao: descricaoDaCelula(c),
     reforcada: reforcadas.has(c.hora),
   }));
 

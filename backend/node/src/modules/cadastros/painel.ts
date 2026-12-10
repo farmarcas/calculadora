@@ -5,12 +5,7 @@ import { ConflictError } from '../../shared/errors/conflict-error.js';
 import { NotFoundError } from '../../shared/errors/not-found-error.js';
 import { ValidationError } from '../../shared/errors/validation-error.js';
 import { prisma } from '../../shared/database/prisma.js';
-import {
-  avisosDeTurnos,
-  normalizarTurnos,
-  validarTurnos,
-  type TurnosLoja,
-} from '../regras/turnos.js';
+import { avisosDeTurnos, turnosParaGravar, type TurnosLoja } from '../regras/turnos.js';
 import { manterAjustesAntigos, type CustosGravados } from '../custos/custos.schemas.js';
 import type { configuracaoBody } from '../escala/escala.schemas.js';
 import type { z } from 'zod';
@@ -121,14 +116,9 @@ export const makePainelService = (
       if (c.convencao8h24 !== undefined) dados.convencao8h24 = c.convencao8h24;
       if (c.minimos) dados.minimos = { ...((bruto.minimos as object | null) ?? {}), ...c.minimos };
       const guardados = bruto.turnos as unknown as TurnosLoja | null;
-      if (c.turnos === null) turnosFinais = null;
-      else if (c.turnos) {
-        const normalizados = normalizarTurnos(c.turnos);
-        const erros = validarTurnos(normalizados, faixasDaSemana(horariosFinais));
-        if (erros.length) throw new ValidationError(erros.join(' '));
-        const modo = c.modoMinimo ?? guardados?.modo;
-        turnosFinais = { versao: 1, ...(modo ? { modo } : {}), turnos: normalizados };
-      } else if (c.modoMinimo && guardados) turnosFinais = { ...guardados, modo: c.modoMinimo };
+      turnosFinais = turnosParaGravar(c, guardados, faixasDaSemana(horariosFinais), (m) => {
+        throw new ValidationError(m);
+      });
       if (turnosFinais !== undefined)
         dados.turnos = turnosFinais === null ? Prisma.JsonNull : (turnosFinais as never);
     }

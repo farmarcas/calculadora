@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Botao, Segmentado } from "../../components/ui/index.jsx";
 import { FUNCOES, MAX_TURNOS, coberturaDoHorario, janelaDaLoja, texto, turnosIniciais } from "./turnos.js";
+import { listaDoGrupo, mudarGrupo } from "./configuracao.js";
 import GraficoDeTurnos from "./turnos/GraficoDeTurnos.jsx";
+import { TIPOS_DE_DIA } from "./turnos/formato.js";
 import SemFaturamento from "./turnos/SemFaturamento.jsx";
 import TabelaDeTurnos from "./turnos/TabelaDeTurnos.jsx";
 import { adicionarTurno, sugerirTurnos } from "./turnos/turnos-grafico.js";
@@ -14,9 +16,12 @@ const NOMES_DIA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 export default function MinimoPessoas({ config, horarios, editavel, erros, onMudar, faturamentoPorHora, dono, podeEnviarBase, onEnviarBase }) {
   const janela = janelaDaLoja(horarios);
   const modo = config.modoMinimo;
-  const turnos = config.turnos;
-  const faixas = turnos?.length ? coberturaDoHorario(turnos, horarios) : [];
-  const aberto = (horarios?.dias ?? []).filter((d) => d.aberta).length;
+  // Os turnos de dias úteis (seg a sex) e de sábado e domingo são duas listas independentes: a tela edita a do grupo escolhido.
+  const [grupo, setGrupo] = useState("uteis");
+  const fds = grupo === "fds";
+  const turnos = config.turnos ? listaDoGrupo(config, grupo) : config.turnos;
+  const faixas = turnos?.length ? coberturaDoHorario(turnos, horarios, fds ? [5, 6] : [0, 1, 2, 3, 4]) : [];
+  const aberto = (horarios?.dias ?? []).filter((d, i) => d.aberta && (fds ? i >= 5 : i < 5)).length;
   const temBase = !!faturamentoPorHora?.temBase;
   const [tipoDia, setTipoDia] = useState("uteis");
   const [selecionado, setSelecionado] = useState(0);
@@ -25,19 +30,26 @@ export default function MinimoPessoas({ config, horarios, editavel, erros, onMud
   useEffect(() => { if (turnos && selecionado >= turnos.length) setSelecionado(Math.max(0, turnos.length - 1)); }, [turnos, selecionado]);
   useEffect(() => { if (!temBase) setSugestao(null); }, [temBase]);
 
+  const escolherGrupo = (g) => {
+    setGrupo(g);
+    setTipoDia(g === "fds" ? "sabado" : "uteis");
+    setSelecionado(0);
+    setSugestao(null);
+  };
+  const gravar = (novos) => onMudar(mudarGrupo(grupo, novos));
   const trocar = (m) => {
-    if (m === "turnos" && !turnos) onMudar({ modoMinimo: "turnos", turnos: turnosIniciais(janela, config.minimos) });
+    if (m === "turnos" && !turnos) { const ini = turnosIniciais(janela, config.minimos); onMudar({ modoMinimo: "turnos", turnos: ini, turnosFimDeSemana: [...ini] }); }
     else onMudar({ modoMinimo: m });
   };
-  const mudarTurno = (i, novo) => onMudar({ turnos: turnos.map((t, j) => (j === i ? novo : t)) });
+  const mudarTurno = (i, novo) => gravar(turnos.map((t, j) => (j === i ? novo : t)));
   const adicionar = () => {
     const novos = adicionarTurno(turnos, janela, horarios, MAX_TURNOS);
     if (!novos) return;
-    onMudar({ turnos: novos });
+    gravar(novos);
     setSelecionado(novos.length - 1);
   };
   const sugerir = () => setSugestao(sugerirTurnos(serie, janela, turnos));
-  const aplicar = () => { onMudar({ turnos: sugestao }); setSugestao(null); setSelecionado(0); };
+  const aplicar = () => { gravar(sugestao); setSugestao(null); setSelecionado(0); };
 
   return (
     <section aria-labelledby="titulo-minimo" className="border-t border-[var(--border-subtle)] pt-6">
@@ -60,7 +72,20 @@ export default function MinimoPessoas({ config, horarios, editavel, erros, onMud
         </div>
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-strong)]">
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-[var(--text-strong)]">
+            <span className="font-bold">Turnos de</span>
+            <Segmentado rotulo="Grupo de dias dos turnos" opcoes={[["uteis", "Dias úteis (seg a sex)"], ["fds", "Fim de semana"]]} valor={grupo} onChange={escolherGrupo} />
+            {temBase && janela && (
+              <span className="ml-auto inline-flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                <label htmlFor="tipo-de-dia">Faturamento médio por hora ·</label>
+                <select id="tipo-de-dia" value={tipoDia} onChange={(e) => setTipoDia(e.target.value)} className="h-10 rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)]">
+                  {TIPOS_DE_DIA.filter(([id]) => (fds ? id !== "uteis" : id === "uteis")).map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}
+                </select>
+              </span>
+            )}
+          </div>
+          <p className="m-0 mt-1 text-xs text-[var(--text-secondary)]">Cada grupo tem os seus turnos: mudar um não muda o outro.</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-strong)]">
             <span>{janela ? <>Horário da loja: <strong>{texto(janela.abre)} a {texto(janela.fecha)}</strong> ({Math.round((janela.fecha - janela.abre) * 100) / 100}h)</> : "Cadastre o horário de funcionamento da loja para definir os turnos."}</span>
             {janela && (faixas.length === 0 ? <span className="inline-flex h-7 items-center rounded-full px-3 text-xs font-bold" style={{ background: "var(--func-success-100)" }}>Horário da loja coberto</span> : null)}
           </div>
@@ -74,8 +99,8 @@ export default function MinimoPessoas({ config, horarios, editavel, erros, onMud
 
           {temBase && janela ? (
             <div className="overflow-x-auto px-6">
-              <GraficoDeTurnos turnos={turnos} janela={janela} serie={serie} tipoDia={tipoDia} onTipoDia={setTipoDia} selecionado={selecionado} onSelecionar={setSelecionado}
-                onMudar={(novos) => onMudar({ turnos: novos })} editavel={editavel} sugestao={sugestao} avisoPoucosDias={faturamentoPorHora.poucosDias} />
+              <GraficoDeTurnos turnos={turnos} janela={janela} serie={serie} selecionado={selecionado} onSelecionar={setSelecionado}
+                onMudar={gravar} editavel={editavel} sugestao={sugestao} avisoPoucosDias={faturamentoPorHora.poucosDias} />
             </div>
           ) : (
             janela && <SemFaturamento turnos={turnos} janela={janela} podeEnviarBase={podeEnviarBase} onEnviarBase={onEnviarBase} />
@@ -99,7 +124,7 @@ export default function MinimoPessoas({ config, horarios, editavel, erros, onMud
 
           <div className="mt-3">
             <TabelaDeTurnos turnos={turnos} janela={janela} serie={serie} temBase={temBase && !!janela} editavel={editavel} erros={erros} selecionado={selecionado} onSelecionar={setSelecionado}
-              onMudar={mudarTurno} onRemover={(i) => onMudar({ turnos: turnos.filter((_, j) => j !== i) })} />
+              onMudar={mudarTurno} onRemover={(i) => gravar(turnos.filter((_, j) => j !== i))} prefixoDoCampo={fds ? "fds" : "turno"} />
           </div>
           <p className="m-0 mt-2 text-xs text-[var(--text-secondary)]">Farmacêutico: obrigatório, mínimo 1 (Lei 13.021/2014).</p>
           <p className="m-0 mt-1 text-xs text-[var(--text-secondary)]">Os turnos podem se sobrepor e começar antes da abertura ou terminar depois do fechamento. Fim 00:00 vale como meia-noite.</p>

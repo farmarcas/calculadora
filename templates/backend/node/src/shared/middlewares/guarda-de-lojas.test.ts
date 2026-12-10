@@ -30,6 +30,23 @@ describe('tabela da guarda de lojas', () => {
   });
 
   it.each([
+    ['GET', '/escalas/abc'],
+    ['PATCH', '/escalas/abc/celulas'],
+    ['POST', '/escalas/abc/publicar'],
+    ['PUT', '/escalas/abc/pessoas/p1/dias/3/horarios'],
+    ['GET', '/escalas/abc/dia/2027-07-14'],
+    ['DELETE', '/escalas/abc/codigos-turno/1'],
+  ])('%s %s confere a escala', (metodo, caminho) => {
+    expect(conferenciaDa(metodo, caminho)).toEqual({ tipo: 'escala', id: 'abc' });
+  });
+
+  it('a lista de escalas é livre (filtrada pelo serviço); criar e sugerir folgas conferem a loja', () => {
+    expect(conferenciaDa('GET', '/escalas')).toEqual({ tipo: 'livre' });
+    expect(conferenciaDa('GET', '/escalas/sugestao-folgas')).toEqual({ tipo: 'loja-no-filtro' });
+    expect(conferenciaDa('POST', '/escalas')).toEqual({ tipo: 'loja-no-corpo' });
+  });
+
+  it.each([
     ['PATCH', '/funcionarios/abc'],
     ['DELETE', '/funcionarios/abc'],
   ])('%s %s confere o funcionário', (metodo, caminho) => {

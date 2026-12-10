@@ -1,7 +1,7 @@
 import { useRef } from "react";
-import { texto } from "../turnos.js";
-import { TIPOS_DE_DIA, rotuloHora } from "./formato.js";
-import { alcasDosTurnos, eixoDaJanela, horasDeMaiorFaturamento, horasDoTurno, moverLimite } from "./turnos-grafico.js";
+import { emHoras, texto } from "../turnos.js";
+import { rotuloHora } from "./formato.js";
+import { alcasDosTurnos, eixoDaJanela, faixaDoTurno, horasDeMaiorFaturamento, horasDoTurno, moverBorda, moverLimite, moverTurno } from "./turnos-grafico.js";
 
 const ALTURA = 112;
 const peso = (c) => (c ? (c.valor ?? c.participacao ?? 0) : 0);
@@ -19,7 +19,7 @@ const linhasDasFaixas = (faixas) => {
 
 // Gráfico do faturamento médio por hora, com uma faixa por turno em cima e alças entre turnos que se tocam. As barras são só
 // desenho (aria-hidden): a tabela e o detalhe trazem os mesmos números. Alças e faixas funcionam por mouse, toque e teclado.
-export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipoDia, selecionado, onSelecionar, onMudar, editavel, sugestao, avisoPoucosDias }) {
+export default function GraficoDeTurnos({ turnos, janela, serie, selecionado, onSelecionar, onMudar, editavel, sugestao, avisoPoucosDias }) {
   const eixo = eixoDaJanela(janela);
   const N = eixo.length;
   const area = useRef(null);
@@ -29,8 +29,8 @@ export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipo
   const picos = horasDeMaiorFaturamento(serie, janela);
   const faixasDe = (lista) =>
     lista.map((t, i) => {
-      const h = horasDoTurno(t, janela);
-      return h.length ? { i, t, ini: h[0] - ini0, fim: h[h.length - 1] - ini0 + 1 } : null;
+      const f = faixaDoTurno(t, janela);
+      return f ? { i, t, ini: f.ini, fim: f.fim } : null;
     }).filter(Boolean);
   const faixas = faixasDe(turnos);
   const linhas = linhasDasFaixas(faixas);
@@ -38,12 +38,12 @@ export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipo
   const prev = sugestao ? faixasDe(sugestao) : [];
   const alcas = editavel ? alcasDosTurnos(turnos) : [];
   const turnoDaHora = (h) => turnos.findIndex((_, i) => horasDoTurno(turnos[i], janela).includes(h));
-  const pos = (h) => `${((h - janela.abre) / (janela.fecha - janela.abre)) * 100}%`;
+  const pos = (h) => `${((h - ini0) / N) * 100}%`;
 
   const horaNoPonteiro = (e) => {
     const r = area.current.getBoundingClientRect();
     const x = Math.min(Math.max(e.clientX - r.left, 0), r.width);
-    return Math.round(janela.abre + (x / r.width) * (janela.fecha - janela.abre));
+    return Math.round(ini0 + (x / r.width) * N);
   };
   const arrastar = (alca) => (e) => {
     e.preventDefault();
@@ -57,6 +57,44 @@ export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipo
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", soltar);
   };
+  // Arrastar a faixa (spec 067): o corpo desloca o turno inteiro e as bordas mudam início ou fim, de 1 em 1 hora. Um clique sem
+  // arrastar só seleciona o turno.
+  const larguraDaHora = () => area.current.getBoundingClientRect().width / N;
+  const arrastarCorpo = (i) => (e) => {
+    if (!editavel || e.button > 0) return;
+    const x0 = e.clientX;
+    let atual = turnos;
+    const mover = (ev) => {
+      const novo = moverTurno(turnos, i, (ev.clientX - x0) / larguraDaHora(), janela);
+      if (novo !== atual) { atual = novo; onMudar(novo); }
+    };
+    const soltar = () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+  };
+  const arrastarBorda = (i, lado) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSelecionar(i);
+    let atual = turnos;
+    const mover = (ev) => {
+      const r = area.current.getBoundingClientRect();
+      const hora = ini0 + Math.round(((Math.min(Math.max(ev.clientX - r.left, 0), r.width)) / r.width) * N);
+      const novo = moverBorda(turnos, i, lado, hora, janela);
+      if (novo !== atual) { atual = novo; onMudar(novo); }
+    };
+    const soltar = () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+  };
+  const teclaDaBorda = (i, lado) => (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const t = turnos[i];
+    const base = Math.round(lado === "inicio" ? emHoras(t.inicio) : emHoras(t.fim) || 24);
+    const novo = moverBorda(turnos, i, lado, base + (e.key === "ArrowRight" ? 1 : -1), janela);
+    if (novo !== turnos) onMudar(novo);
+  };
   const teclaDaAlca = (alca) => (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -66,12 +104,6 @@ export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipo
 
   return (
     <div className="mt-3">
-      <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-sm text-[var(--text-secondary)]">
-        <label htmlFor="tipo-de-dia">Faturamento médio por hora ·</label>
-        <select id="tipo-de-dia" value={tipoDia} onChange={(e) => onTipoDia(e.target.value)} className="h-10 rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)]">
-          {TIPOS_DE_DIA.map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}
-        </select>
-      </div>
       {avisoPoucosDias && <p role="status" className="m-0 mb-2 rounded-card bg-[var(--func-attention-100)] px-3 py-2 text-sm text-[var(--text-strong)]">Poucos dias de venda na base. Os valores podem não representar o movimento normal da loja.</p>}
       {!serie && <p className="m-0 mb-2 text-sm text-[var(--text-secondary)]">Sem vendas neste tipo de dia.</p>}
 
@@ -80,11 +112,25 @@ export default function GraficoDeTurnos({ turnos, janela, serie, tipoDia, onTipo
           {faixas.map((f, k) => {
             const ativa = selecionado === f.i;
             return (
-              <button key={f.i} type="button" aria-pressed={ativa} aria-label={`Turno ${f.t.nome}, ${f.t.inicio} a ${f.t.fim}`} onClick={() => onSelecionar(f.i)}
-                className={`absolute h-8 overflow-hidden whitespace-nowrap rounded-[4px] border px-2 text-left text-xs font-bold leading-[28px] text-[var(--chart-band-text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] ${ativa ? "border-2 border-[var(--color-primary)]" : "border-[var(--chart-band-border)]"}`}
+              <button key={f.i} type="button" aria-pressed={ativa} aria-label={`Turno ${f.t.nome}, ${f.t.inicio} a ${f.t.fim}`} onClick={() => onSelecionar(f.i)} onPointerDown={arrastarCorpo(f.i)}
+                className={`absolute h-8 touch-none select-none overflow-hidden whitespace-nowrap rounded-[4px] border px-2 text-left text-xs font-bold leading-[28px] text-[var(--chart-band-text)] ${editavel ? "cursor-grab" : "cursor-pointer"} focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] ${ativa ? "border-2 border-[var(--color-primary)]" : "border-[var(--chart-band-border)]"}`}
                 style={{ top: linhas[k] * 34, left: `calc(${(f.ini / N) * 100}% + 1px)`, width: `calc(${((f.fim - f.ini) / N) * 100}% - 2px)`, background: ativa ? "var(--chart-band-selected)" : "var(--color-primary-soft-strong)" }}>
                 {f.t.nome || `Turno ${f.i + 1}`} · {f.t.inicio}–{f.t.fim}
               </button>
+            );
+          })}
+          {editavel && faixas.map((f, k) => {
+            const nome = f.t.nome || `Turno ${f.i + 1}`;
+            const simples = !(emHoras(f.t.fim) !== 0 && emHoras(f.t.fim) <= emHoras(f.t.inicio));
+            if (!simples) return null;
+            const temAlcaNoInicio = alcas.some((a) => a.para === f.i);
+            const temAlcaNoFim = alcas.some((a) => a.de === f.i);
+            const grip = "absolute z-10 h-8 w-2 touch-none rounded-[2px] border-0 bg-transparent p-0 cursor-col-resize hover:bg-[var(--color-primary)] hover:opacity-40 focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]";
+            return (
+              <span key={`b${f.i}`}>
+                {!temAlcaNoInicio && <button type="button" aria-label={`Início do turno ${nome}, às ${f.t.inicio}. Use as setas para mover de 1 em 1 hora.`} onPointerDown={arrastarBorda(f.i, "inicio")} onKeyDown={teclaDaBorda(f.i, "inicio")} className={grip} style={{ top: linhas[k] * 34, left: `calc(${(f.ini / N) * 100}% - 1px)` }} />}
+                {!temAlcaNoFim && <button type="button" aria-label={`Fim do turno ${nome}, às ${f.t.fim}. Use as setas para mover de 1 em 1 hora.`} onPointerDown={arrastarBorda(f.i, "fim")} onKeyDown={teclaDaBorda(f.i, "fim")} className={grip} style={{ top: linhas[k] * 34, left: `calc(${(f.fim / N) * 100}% - 7px)` }} />}
+              </span>
             );
           })}
           {prev.map((f) => (

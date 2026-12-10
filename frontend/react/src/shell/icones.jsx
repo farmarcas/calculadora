@@ -19,6 +19,16 @@ export const IconeCalendario = (p) => (
     <circle cx="18" cy="18" r="3" />
   </Base>
 );
+export const IconeEquipe = (p) => (
+  <Base {...p}>
+    <path d="M20.453 8.911a9 9 0 0 0-6.696-5.738" />
+    <path d="M21 22a4 4 0 0 0-8 0" />
+    <path d="M3 12a4 4 0 0 1 7.963-.543" />
+    <path d="M3.889 15.9a9 9 0 0 0 5.247 4.632" />
+    <circle cx="17" cy="15" r="3" />
+    <circle cx="7" cy="5" r="3" />
+  </Base>
+);
 export const IconePrancheta = (p) => (
   <Base {...p}>
     <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
@@ -68,4 +78,4 @@ export const IconeSeta = ({ aberta = false, ...p }) => (
     <path d="m6 9 6 6 6-6" />
   </Base>
 );
-export const ICONES = { loja: IconeLoja, calendario: IconeCalendario, prancheta: IconePrancheta, play: IconePlay, grupo: IconeGrupo, parametros: IconeParametros };
+export const ICONES = { loja: IconeLoja, calendario: IconeCalendario, equipe: IconeEquipe, prancheta: IconePrancheta, play: IconePlay, grupo: IconeGrupo, parametros: IconeParametros };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, getGe, getPerfil, GE_INICIAL, setGe, setPerfil, irParaLogin } from "./api/client.js";
 import { identificar, registrar } from "./analytics/servico.js";
 import { identificar as identificarFeedback } from "./feedback/servico.js";
@@ -11,13 +11,15 @@ import ModalImportarCadastro from "./features/cadastros/ModalImportarCadastro.js
 import { confirmarSaida } from "./features/cadastro-loja/guardaSaida.js";
 import { lerUrl } from "./features/cadastro-loja/urlDaLoja.js";
 import GruposPage from "./features/ge/GruposPage.jsx";
+import EscalaInteligentePage from "./features/escala-inteligente/EscalaInteligentePage.jsx";
 import AppShell from "./shell/AppShell.jsx";
 import FaixaDeContexto from "./shell/FaixaDeContexto.jsx";
 import MenuDaConta from "./shell/MenuDaConta.jsx";
 import { horasDeFuncionamento } from "./shell/horas.js";
+import { useFlag } from "./analytics/useFlag.js";
 import { SECAO_INICIAL, folhaAtual, folhas, telaTemFaixa, telaTemFiltroDeGrupo } from "./shell/menu.js";
 
-const TELAS = ["cadastros", "escala", "grupos"];
+const TELAS = ["cadastros", "escala", "escalas", "grupos"];
 
 export default function App({ sessao, onSair }) {
   const sso = Boolean(sessao?.sso);
@@ -40,7 +42,10 @@ export default function App({ sessao, onSair }) {
   const [radar, setRadar] = useState(false);
 
   // O papel pode não ver a tela atual (ex.: sair de operador estando em Grupos): vai para a primeira permitida.
-  const folha = folhaAtual(perfil, tela, secao);
+  // Flags do Mixpanel que liberam módulos: carregando ou desligada = módulo escondido (menu e tela).
+  const escalaInteligenteLiberada = useFlag("escala_inteligente");
+  const flags = useMemo(() => ({ escala_inteligente: escalaInteligenteLiberada }), [escalaInteligenteLiberada]);
+  const folha = folhaAtual(perfil, tela, secao, flags);
 
   // Medição (spec 059): só com login do Radar, e sempre pelo serviço central.
   const usuario = sessao?.usuario;
@@ -202,11 +207,12 @@ export default function App({ sessao, onSair }) {
       <AppShell
         perfil={perfil}
         folha={folha}
+        flags={flags}
         onNavegar={irPara}
         faixa={faixa}
         conta={<MenuDaConta perfil={perfil} ge={ge} ges={ges} geAtual={geAtual} onPerfil={trocarPerfil} onGe={escolherGe} onSair={sair} usuario={sessao?.usuario} radar={radar} demonstracao={sso ? false : undefined} />}
       >
-        {folha.tela === "grupos" && ehOperador(perfil) && <GruposPage geAtual={ge} onAbrir={(id) => { escolherGe(id); irPara(folhas(perfil).find((f) => f.tela === "cadastros")); }} onMudou={carregarGes} />}
+        {folha.tela === "grupos" && ehOperador(perfil) && <GruposPage geAtual={ge} onAbrir={(id) => { escolherGe(id); irPara(folhas(perfil, flags).find((f) => f.tela === "cadastros")); }} onMudou={carregarGes} />}
         {/* Trocar de grupo recarrega a tela inteira: nada do grupo anterior fica. */}
         {folha.tela === "cadastros" && <CadastrosPage key={ge} perfil={perfil} acessoTotal={acessoTotal} secao={folha.secao} versaoCadastro={versaoCadastro} versaoDados={versaoDados} onImportar={setImportando} />}
         {folha.tela === "escala" && (
@@ -219,8 +225,11 @@ export default function App({ sessao, onSair }) {
             versaoDados={versaoDados}
             onImportar={() => setImportando("base")}
             onSecao={(s) => { setTela("escala"); setSecao(s); }}
-            onIrCadastros={() => irPara(folhas(perfil).find((f) => f.tela === "cadastros"))}
+            onIrCadastros={() => irPara(folhas(perfil, flags).find((f) => f.tela === "cadastros"))}
           />
+        )}
+        {folha.tela === "escalas" && flags.escala_inteligente && (
+          <EscalaInteligentePage key={ge} lojaId={lojaId} lojas={lojas ?? []} podeEscrever={podeEscrever} />
         )}
       </AppShell>
       {importando === "base" && <ModalEnviarBase onClose={() => setImportando(null)} onConcluido={() => setVersaoDados((v) => v + 1)} />}

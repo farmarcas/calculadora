@@ -17,8 +17,8 @@ export default function RodapeDoCard({ diag, podeEscrever, onEnviar, onDefinirFu
   if (n.foraDoCalculo > 0)
     pendencias.push({
       chave: "fora",
-      texto: `${plural(n.foraDoCalculo, "colaborador", "colaboradores")} sem função de escala, fora do cálculo.`,
-      acao: onDefinirFuncao && <button type="button" className={LINK} onClick={onDefinirFuncao}>Definir função</button>,
+      texto: `${plural(n.foraDoCalculo, "colaborador", "colaboradores")} sem cargo definido, fora do cálculo.`,
+      acao: onDefinirFuncao && <button type="button" className={LINK} onClick={onDefinirFuncao}>Definir cargo</button>,
     });
   if (n.faixasSemFarmaceutico > 0) pendencias.push({ chave: "semfarm", texto: `${plural(n.faixasSemFarmaceutico, "hora", "horas")} do pior dia ficam sem farmacêutico.` });
   if (n.faixasAbaixoDoMinimo > 0) pendencias.push({ chave: "meta", texto: `${plural(n.faixasAbaixoDoMinimo, "hora", "horas")} do pior dia ficam abaixo da meta.` });

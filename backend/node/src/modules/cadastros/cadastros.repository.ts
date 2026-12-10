@@ -72,7 +72,7 @@ const comoFunc = (r: Record<string, unknown>) => {
   const semanal = r.cargaSemanalH as number | null;
   return {
     ...base,
-    // Apoio e Perfumaria (antigos) são lidos como "Outros cargos", fora do cálculo.
+    // Cargo da escala (Administrativo, Apoio e Outros contam); texto antigo fora da lista (Perfumaria) é lido como sem cargo.
     funcaoEscala: funcaoNoCalculo(r.funcaoEscala as string | null),
     // Quem só tem a carga semanal (planilhas antigas) mostra a mensal equivalente.
     cargaMensalH:

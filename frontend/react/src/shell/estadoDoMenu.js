@@ -2,8 +2,9 @@
 export const CHAVE_MENU = "menu:recolhido";
 export const LARGURA_MINIMA_ABERTO = 768;
 
-// Padrão por largura: aberto a partir de 768 px, recolhido abaixo.
-export const padraoPorLargura = (largura) => largura < LARGURA_MINIMA_ABERTO;
+// Padrão: recolhido em qualquer largura (mais espaço para o conteúdo, ex.: telas de 1366x768).
+// Quem abrir o menu e gravar a escolha continua vendo do jeito que deixou.
+export const padraoPorLargura = () => true;
 
 export const lerRecolhido = (largura, armazenamento = globalThis.localStorage) => {
   try {

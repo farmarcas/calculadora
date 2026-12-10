@@ -73,23 +73,43 @@ export type Processado = {
   lojas: LojaInput[];
   funcionarios: FuncionarioInput[];
   erros: ErroLinha[];
+  // Informativos (não impedem a importação): ex.: cargo não reconhecido entrou como "Outros".
+  avisos: string[];
+};
+
+// Descobre o cargo de escala pelo texto da planilha. `reconhecido: false` quando havia texto mas ele não bate com nenhum
+// cargo conhecido: a pessoa entra como "Outros" (conta no cálculo) e a revisão avisa. Sem texto nenhum, fica sem cargo.
+export const deduzirFuncaoDetalhada = (
+  funcaoEscala: string | undefined,
+  cargo: string | undefined,
+): { funcao: FuncaoEscala | null; reconhecido: boolean } => {
+  const direta = normalizar(funcaoEscala ?? '');
+  if (direta) {
+    const achada = FUNCOES_ESCALA.find((f) => normalizar(f) === direta);
+    if (achada)
+      return { funcao: funcaoNoCalculo(achada) as FuncaoEscala | null, reconhecido: true };
+  }
+  const t = normalizar(`${funcaoEscala ?? ''} ${cargo ?? ''}`);
+  const ok = (funcao: FuncaoEscala) => ({ funcao, reconhecido: true });
+  if (/farmac/.test(t)) return ok('Farmacêutico');
+  if (/caixa/.test(t)) return ok('Caixa');
+  if (/balconist|atend|vendedor/.test(t)) return ok('Atendimento');
+  if (/administr|escritorio|recepc|secretar|financeiro|recursos humanos|\brh\b/.test(t))
+    return ok('Administrativo');
+  if (
+    /apoio|limpeza|servicos gerais|estoquist|repositor|entregador|motoboy|copeir|auxiliar de servico/.test(
+      t,
+    )
+  )
+    return ok('Apoio');
+  if (/\boutros?\b/.test(t)) return ok('Outros');
+  return t.trim() ? { funcao: 'Outros', reconhecido: false } : { funcao: null, reconhecido: true };
 };
 
 export const deduzirFuncao = (
   funcaoEscala: string | undefined,
   cargo: string | undefined,
-): FuncaoEscala | null => {
-  const direta = normalizar(funcaoEscala ?? '');
-  if (direta) {
-    const achada = FUNCOES_ESCALA.find((f) => normalizar(f) === direta);
-    if (achada) return funcaoNoCalculo(achada) as FuncaoEscala | null;
-  }
-  const t = normalizar(`${funcaoEscala ?? ''} ${cargo ?? ''}`);
-  if (/farmac/.test(t)) return 'Farmacêutico';
-  if (/caixa/.test(t)) return 'Caixa';
-  if (/balconist|atend|vendedor/.test(t)) return 'Atendimento';
-  return null;
-};
+): FuncaoEscala | null => deduzirFuncaoDetalhada(funcaoEscala, cargo).funcao;
 
 const celula = (linha: string[], m: MapeamentoAba, campo: string): string => {
   const i = m.colunas[campo];
@@ -154,7 +174,8 @@ export const interpretarHorarioLoja = (
 };
 
 export const processarLinhas = (abas: Aba[], mapa: Mapeamento): Processado => {
-  const out: Processado = { lojas: [], funcionarios: [], erros: [] };
+  const out: Processado = { lojas: [], funcionarios: [], erros: [], avisos: [] };
+  const cargosNaoReconhecidos: number[] = [];
   const vistosLoja = new Set<string>();
   const vistosMat = new Set<string>();
 
@@ -265,6 +286,11 @@ export const processarLinhas = (abas: Aba[], mapa: Mapeamento): Processado => {
       const fixo = lerSimNao(celula(l, m, 'horario_fixo'));
       if (Number.isNaN(fixo)) return erro('Horário fixo: use Sim ou Não');
       const cargo = celula(l, m, 'cargo') || undefined;
+      const cargoDeduzido = deduzirFuncaoDetalhada(
+        celula(l, m, 'funcao_escala') || undefined,
+        cargo,
+      );
+      if (!cargoDeduzido.reconhecido) cargosNaoReconhecidos.push(n);
       vistosMat.add(matricula);
       out.funcionarios.push({
         matricula,
@@ -273,7 +299,7 @@ export const processarLinhas = (abas: Aba[], mapa: Mapeamento): Processado => {
         lojaCodigo: lojaCodigo || undefined,
         cpf: celula(l, m, 'cpf') || undefined,
         cargo,
-        funcaoEscala: deduzirFuncao(celula(l, m, 'funcao_escala') || undefined, cargo),
+        funcaoEscala: cargoDeduzido.funcao,
         cargaSemanalH: carga ?? (mensal ? semanalDeMensal(mensal) : undefined),
         cargaMensalH: mensal,
         entrada: entrada === null ? undefined : decimalParaHora(entrada),
@@ -287,5 +313,9 @@ export const processarLinhas = (abas: Aba[], mapa: Mapeamento): Processado => {
       });
     });
   }
+  if (cargosNaoReconhecidos.length)
+    out.avisos.push(
+      `${cargosNaoReconhecidos.length === 1 ? '1 colaborador tem' : `${cargosNaoReconhecidos.length} colaboradores têm`} cargo que não está na lista (linha${cargosNaoReconhecidos.length === 1 ? '' : 's'} ${cargosNaoReconhecidos.slice(0, 10).join(', ')}${cargosNaoReconhecidos.length > 10 ? '…' : ''}): entr${cargosNaoReconhecidos.length === 1 ? 'ou' : 'aram'} como "Outros". Corrija na planilha ou na equipe da loja, se quiser.`,
+    );
   return out;
 };

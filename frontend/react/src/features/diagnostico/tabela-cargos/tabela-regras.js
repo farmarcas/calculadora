@@ -1,10 +1,11 @@
 // Regras da tabela por cargo do card "Diagnóstico da escala" (spec 058). Sem cálculo novo: só soma e organiza o que o servidor
 // já devolve por regra e por cargo (pessoas, capacidade, necessidade, falta e a sugestão de contratação).
+import { ORDEM_FUNCOES } from "../../cargos.js";
 import { ehDesejavel } from "../cartao/linha-regras.js";
 import { horas, saldoTxt } from "../cardDiagnostico.js";
 
 const arred = (n) => Math.round(n * 100) / 100;
-export const ORDEM = ["Farmacêutico", "Atendimento", "Caixa"];
+export const ORDEM = ORDEM_FUNCOES;
 
 const horasContratadas = (f) => (f.contratar > 0 ? f.sugestao?.horasContratadas ?? 0 : 0);
 

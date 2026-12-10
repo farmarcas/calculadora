@@ -5,10 +5,10 @@ import { AlertaRegime, ComposicaoEncargos, NOME_REGIME, pct } from "../diagnosti
 import { DICAS_DE_ENCARGOS } from "./dicasDeEncargos.js";
 import { MotivoCampo, SeloCampo, classeDoCampo, descricaoDoCampo, usarCampos } from "./campoPendente.jsx";
 import MinimoPessoas from "./MinimoPessoas.jsx";
-import { baseDaConfiguracao } from "./configuracao.js";
-import { FUNCOES, errosDosTurnos } from "./turnos.js";
+import { baseDaConfiguracao, configuracaoParaApi } from "./configuracao.js";
+import { FUNCOES, errosDosTurnosDaLoja } from "./turnos.js";
 
-export { baseDaConfiguracao };
+export { baseDaConfiguracao, configuracaoParaApi };
 
 const CAMPO = "h-10 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)] focus:border-2 focus:border-[var(--system-500)] focus:outline-none aria-[invalid=true]:border-[var(--border-danger)] disabled:bg-[var(--surface-muted)]";
 // Campo bloqueado pelo regime (Simples Nacional): cinza e sem edição.
@@ -17,15 +17,6 @@ export const baseDosCustos = (r) => ({
   salarioMedio: Object.fromEntries(FUNCOES.map((f) => [f, r.custos?.salarioMedio?.[f] == null ? "" : String(r.custos.salarioMedio[f])])),
 });
 
-// Blocos da tela → corpo da API (só as chaves que mudaram, exceto custos, que a rota grava inteiro).
-export const configuracaoParaApi = (parte) => {
-  const out = {};
-  if ("convencao8h24" in parte) out.convencao8h24 = parte.convencao8h24;
-  if ("minimos" in parte) out.minimos = Object.fromEntries(Object.entries(parte.minimos).map(([k, v]) => [k, k === "Farmacêutico" ? Math.max(1, v) : v]));
-  if ("turnos" in parte) out.turnos = parte.turnos;
-  if ("modoMinimo" in parte) out.modoMinimo = parte.modoMinimo;
-  return out;
-};
 // Só o salário médio vai ao servidor: os encargos vêm do regime tributário da loja.
 export const custosParaApi = (_parte, c) => ({
   salarioMedio: Object.fromEntries(Object.entries(c.salarioMedio).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)])),
@@ -35,7 +26,7 @@ export const custosParaApi = (_parte, c) => ({
 export const errosDaRegras = (rascunho, { dono }) => {
   const e = [];
   const c = rascunho.configuracao;
-  if (c?.modoMinimo === "turnos" && c.turnos) e.push(...errosDosTurnos(c.turnos));
+  e.push(...errosDosTurnosDaLoja(c));
   const k = rascunho.custos;
   if (dono && k) {
     for (const f of FUNCOES) {

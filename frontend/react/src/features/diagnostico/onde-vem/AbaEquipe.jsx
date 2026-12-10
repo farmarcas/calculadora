@@ -44,11 +44,11 @@ export default function AbaEquipe({ dados, lojaId, irCadastros }) {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--text-secondary)]">
           <span className="inline-flex h-7 items-center rounded-full px-3 text-xs font-bold text-[var(--text-strong)]" style={{ background: "var(--func-success-100)" }}>{dados.noCalculo} no cálculo</span>
-          {dados.foraDoCalculo > 0 && <span className="inline-flex h-7 items-center rounded-full px-3 text-xs font-bold text-[var(--text-strong)]" style={{ background: "var(--func-attention-100)" }}>{dados.foraDoCalculo} fora do cálculo</span>}
+          {dados.foraDoCalculo > 0 && <span className="inline-flex h-7 items-center rounded-full px-3 text-xs font-bold text-[var(--text-strong)]" style={{ background: "var(--func-attention-100)" }}>{dados.foraDoCalculo} sem cargo (fora do cálculo)</span>}
           <span>Só leitura. Dias, turnos e cargas vêm do cadastro da equipe.</span>
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          {dados.foraDoCalculo > 0 && <button type="button" className={LINK} onClick={abrir}>Definir função de quem está fora</button>}
+          {dados.foraDoCalculo > 0 && <button type="button" className={LINK} onClick={abrir}>Definir cargo de quem está fora</button>}
           <Botao tipo="secundario" tamanho="pequeno" onClick={abrir}>Editar equipe no cadastro</Botao>
         </div>
       </div>

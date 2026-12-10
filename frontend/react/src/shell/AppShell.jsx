@@ -7,7 +7,7 @@ const ID_MENU = "menu-principal";
 
 // A casca: barra superior, menu lateral, faixa de contexto (quando a tela tem) e a área de conteúdo.
 // Em tela estreita o menu fica recolhido e o botão da barra o abre como gaveta por cima do conteúdo.
-export default function AppShell({ perfil, folha, onNavegar, conta, faixa, children }) {
+export default function AppShell({ perfil, folha, flags, onNavegar, conta, faixa, children }) {
   const [recolhido, setRecolhido] = useState(() => lerRecolhido(window.innerWidth));
   const [estreito, setEstreito] = useState(() => window.innerWidth < LARGURA_MINIMA_ABERTO);
   const [gaveta, setGaveta] = useState(false);
@@ -52,7 +52,7 @@ export default function AppShell({ perfil, folha, onNavegar, conta, faixa, child
           className={`${estreito ? "w-[72px] max-[479px]:w-0 " : ""}sticky top-20 z-40 h-[calc(100vh-5rem)] shrink-0 self-start bg-[var(--surface-card)] shadow-[var(--shadow-0)] transition-[width] duration-150 motion-reduce:transition-none`}
         >
           <div className={estreito && gaveta ? "absolute inset-y-0 left-0 w-[280px] bg-[var(--surface-card)] shadow-[var(--shadow-3)]" : estreito ? "max-[479px]:hidden" : ""}>
-            <MenuLateral id={ID_MENU} perfil={perfil} folha={folha} aberto={aberto} onNavegar={navegar} />
+            <MenuLateral id={ID_MENU} perfil={perfil} folha={folha} flags={flags} aberto={aberto} onNavegar={navegar} />
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">

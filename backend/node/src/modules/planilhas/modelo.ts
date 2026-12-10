@@ -57,7 +57,7 @@ export const gerarModelo = async (): Promise<Buffer> => {
       'A loja é identificada pelo CNPJ (com ou sem pontos e traço). Na aba Lojas, o CNPJ precisa ser de uma loja já cadastrada no grupo; na aba Funcionários, "CNPJ da loja" liga a pessoa à loja.',
     ],
     [
-      `Cargo: escolha na lista (${FUNCOES_ESCALA.join(', ')}). Não digite outros nomes de cargo: só esses três entram no cálculo da escala.`,
+      `Cargo: escolha na lista (${FUNCOES_ESCALA.join(', ')}). Não digite outros nomes de cargo: só esses seis entram no cálculo da escala.`,
     ],
     [
       'Para ver os horários de maior venda, envie também a base comercial (venda por hora) em "Importar".',

@@ -185,7 +185,7 @@ const executarImportacao = async (
   const operador = perfil === 'PLATFORM_OPERATOR';
   const dono = perfil === 'TENANT_ADMIN';
   // Quem importa lojas: o operador (cria e atualiza) e o dono (só atualiza as que existem). Os demais perfis importam só a equipe.
-  const avisos: string[] = [];
+  const avisos: string[] = [...proc.avisos];
   let lojasDaPlanilha = proc.lojas as LojaInput[];
   if (mapeamento.lojas && !operador && !dono) {
     lojasDaPlanilha = [];

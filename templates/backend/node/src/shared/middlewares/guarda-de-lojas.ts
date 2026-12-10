@@ -9,6 +9,7 @@ export type Conferencia =
   | { tipo: 'livre' }
   | { tipo: 'loja'; id: string }
   | { tipo: 'simulacao'; id: string }
+  | { tipo: 'escala'; id: string }
   | { tipo: 'funcionario'; id: string }
   | { tipo: 'loja-no-filtro' }
   | { tipo: 'loja-no-corpo' };
@@ -22,6 +23,7 @@ type Regra = {
 const livre = () => ({ tipo: 'livre' }) as const;
 const daLoja = (id: string) => ({ tipo: 'loja', id }) as const;
 const daSimulacao = (id: string) => ({ tipo: 'simulacao', id }) as const;
+const daEscala = (id: string) => ({ tipo: 'escala', id }) as const;
 const doFuncionario = (id: string) => ({ tipo: 'funcionario', id }) as const;
 
 const TABELA: Regra[] = [
@@ -39,6 +41,18 @@ const TABELA: Regra[] = [
     metodos: ['POST'],
     rota: /^\/simulacoes\/([^/]+)\/(?:gravar|descartar|clonar)$/,
     conferencia: daSimulacao,
+  },
+  { metodos: ['GET'], rota: /^\/escalas$/, conferencia: livre },
+  {
+    metodos: ['GET'],
+    rota: /^\/escalas\/sugestao-folgas$/,
+    conferencia: () => ({ tipo: 'loja-no-filtro' }),
+  },
+  { metodos: ['POST'], rota: /^\/escalas$/, conferencia: () => ({ tipo: 'loja-no-corpo' }) },
+  {
+    metodos: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    rota: /^\/escalas\/([^/]+)(?:\/.*)?$/,
+    conferencia: daEscala,
   },
   { metodos: ['GET'], rota: /^\/funcionarios$/, conferencia: () => ({ tipo: 'loja-no-filtro' }) },
   { metodos: ['POST'], rota: /^\/funcionarios$/, conferencia: () => ({ tipo: 'loja-no-corpo' }) },
@@ -66,6 +80,16 @@ const lojaDaSimulacao = async (id: string, geId: string) =>
       )?.lojaId
     : undefined;
 
+const lojaDaEscala = async (id: string, geId: string) =>
+  uuid.safeParse(id).success
+    ? (
+        await prisma.escala.findFirst({
+          where: { id, geId, deletedAt: null },
+          select: { lojaId: true },
+        })
+      )?.lojaId
+    : undefined;
+
 const lojaDoFuncionario = async (id: string, geId: string) =>
   uuid.safeParse(id).success
     ? (await prisma.funcionario.findFirst({ where: { id, geId }, select: { lojaId: true } }))
@@ -85,6 +109,10 @@ const conferir = async (conferencia: Conferencia, req: Request, geId: string, id
     case 'simulacao':
       if (!permitida(await lojaDaSimulacao(conferencia.id, geId)))
         throw new NotFoundError('Simulação não encontrada', 'SIMULACAO_NAO_ENCONTRADA');
+      return;
+    case 'escala':
+      if (!permitida(await lojaDaEscala(conferencia.id, geId)))
+        throw new NotFoundError('Escala não encontrada', 'ESCALA_NAO_ENCONTRADA');
       return;
     case 'funcionario':
       if (!permitida(await lojaDoFuncionario(conferencia.id, geId)))

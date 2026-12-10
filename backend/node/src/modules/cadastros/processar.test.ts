@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   deduzirFuncao,
+  deduzirFuncaoDetalhada,
   interpretarHorarioLoja,
   interpretarRegime,
   processarLinhas,
@@ -54,7 +55,13 @@ describe('processarLinhas', () => {
   it('deduz função de escala pelo cargo', () => {
     expect(deduzirFuncao(undefined, 'Balconista')).toBe('Atendimento');
     expect(deduzirFuncao('Caixa', undefined)).toBe('Caixa');
-    expect(deduzirFuncao(undefined, 'Gerente')).toBeNull();
+    expect(deduzirFuncao(undefined, 'Gerente')).toBe('Outros');
+    expect(deduzirFuncao(undefined, undefined)).toBeNull();
+    expect(deduzirFuncao('Administrativo', undefined)).toBe('Administrativo');
+    expect(deduzirFuncao('Apoio', undefined)).toBe('Apoio');
+    expect(deduzirFuncao('Outros', undefined)).toBe('Outros');
+    expect(deduzirFuncao(undefined, 'Auxiliar administrativo')).toBe('Administrativo');
+    expect(deduzirFuncao(undefined, 'Auxiliar de limpeza')).toBe('Apoio');
   });
 });
 
@@ -406,8 +413,10 @@ describe('processarLinhas: loja identificada pelo CNPJ', () => {
       ['F1', CNPJ_A, 'Farmacêutico'],
       ['F2', CNPJ_B, 'Atendimento'],
       ['F3', CNPJ_A, 'Atendimento'],
-      ['F4', CNPJ_A, null], // "Outros cargos": fica fora do cálculo
+      ['F4', CNPJ_A, 'Outros'], // cargo que não está na lista: entra como Outros e a revisão avisa
     ]);
+    expect(r.avisos).toHaveLength(1);
+    expect(r.avisos[0]).toContain('"Outros"');
     expect(r.erros.map((e) => e.motivo)).toEqual(['CNPJ da loja vazio', 'CNPJ inválido']);
   });
 
@@ -427,5 +436,23 @@ describe('processarLinhas: loja identificada pelo CNPJ', () => {
     expect(antiga.erros).toEqual([]);
     expect(antiga.lojas[0]).toMatchObject({ codigo: '001', nome: 'Centro', cnpj: undefined });
     expect(antiga.funcionarios[0]).toMatchObject({ lojaCodigo: '001', lojaCnpj: undefined });
+  });
+});
+
+describe('cargo da planilha (spec 069)', () => {
+  it('só o texto não reconhecido é "não reconhecido"; vazio fica sem cargo', () => {
+    expect(deduzirFuncaoDetalhada(undefined, 'Gerente')).toEqual({
+      funcao: 'Outros',
+      reconhecido: false,
+    });
+    expect(deduzirFuncaoDetalhada('Outros', undefined)).toEqual({
+      funcao: 'Outros',
+      reconhecido: true,
+    });
+    expect(deduzirFuncaoDetalhada(undefined, undefined)).toEqual({
+      funcao: null,
+      reconhecido: true,
+    });
+    expect(deduzirFuncaoDetalhada('Balconista', undefined).funcao).toBe('Atendimento');
   });
 });

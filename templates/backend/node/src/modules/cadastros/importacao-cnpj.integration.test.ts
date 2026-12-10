@@ -141,7 +141,7 @@ describe('importação do Cadastro pelo CNPJ (spec 028)', () => {
     expect((await por('F1'))?.funcaoEscala).toBe('Farmacêutico');
     expect((await por('F2'))?.funcaoEscala).toBe('Atendimento'); // balconista
     expect((await por('F3'))?.funcaoEscala).toBe('Atendimento'); // vendedor
-    expect((await por('F4'))?.funcaoEscala).toBeNull(); // gerente: fora do cálculo
+    expect((await por('F4'))?.funcaoEscala).toBe('Outros'); // gerente: não está na lista, entra como Outros (spec 069)
     const motivos = ok.body.erros.map((e: { motivo: string }) => e.motivo);
     expect(motivos).toContain(
       'Funcionário F5: CNPJ 98.765.432/0001-98 não encontrado entre as lojas do grupo',

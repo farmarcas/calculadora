@@ -67,3 +67,12 @@ Antes de as flags chegarem, ou se o Mixpanel falhar, o gancho devolve o padrão 
 **Criar um experimento:** no Mixpanel, Experiments → novo, com a flag e as versões. O SDK registra sozinho `$experiment_started` (nome e versão) na primeira vez que a tela lê a versão; escolha como métrica de sucesso um evento do catálogo (`simulacao_criada`, `cenario_salvo` etc.).
 
 **Regras:** só consulta com pessoa logada pelo Radar (modo demonstração e tela de entrada vivem no padrão). `MIXPANEL_FLAGS=0` (ou `false`) desliga tudo sem mexer em tela; vazio liga. No deploy de produção vem da variável do repositório `MIXPANEL_FLAGS`. Mantenha o código da versão antiga enquanto o teste durar e remova a flag do código quando o teste acabar.
+## Escala Inteligente (spec 066)
+
+Pasta `frontend/react/src/features/escala-inteligente/`: `lista/` (Minhas escalas), `assistente/` (criar, 4 passos), `mes/` (grade do mês), `dia/` (visão do dia), `componentes/` (peças reutilizáveis), `api.js` (única porta para a API) e `util.js` (funções puras).
+
+- As regras e as notas **vêm da API** (`analise`); a tela não reimplementa regra. A única conferência local é a dos 11 h de descanso durante o arrasto na visão do dia, confirmada no servidor ao soltar.
+- Estado e cor nunca só por cor: erro, aviso e ajuste levam ícone e texto. Tudo operável por teclado; no celular a grade vira lista por pessoa.
+- **Liberação por flag do Mixpanel `escala_inteligente`.** O módulo não aparece por padrão: o item do menu (`shell/menu.js`, campo `flag`) e a tela só existem quando `useFlag("escala_inteligente")` devolve true; carregando, desligada ou sem Mixpanel (local e homologação) conta como desligada. Endereço direto (`?tela=escalas`) com a flag desligada cai na primeira tela. A flag só protege a tela: a API `/api/v1/escalas` não confere a flag.
+- **Forçar a flag ao desenvolver:** coloque `FLAGS_FORCADAS=escala_inteligente` no `.env` (vários separados por vírgula) e rode `docker compose up -d`. Só vale no servidor de desenvolvimento; no build de produção é ignorado.
+- Feriados, tarefas, banco de horas, acompanhamento e conferir e publicar ainda não existem: os botões só avisam que chegam na próxima etapa.

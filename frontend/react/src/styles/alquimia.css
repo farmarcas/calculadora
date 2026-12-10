@@ -248,6 +248,10 @@
   --escala-farmaceutico: var(--system-900);
   --escala-atendimento: var(--system-50);
   --escala-caixa: var(--func-void-50);
+  /* Cargos acrescentados na spec 069 (Administrativo, Apoio e Outros): só tokens do DS. */
+  --escala-administrativo: var(--func-opportunity-300);
+  --escala-apoio: var(--neutral-mid-90);
+  --escala-outros: var(--neutral-mid-60);
   --escala-tom-0: var(--system-25);
   --escala-tom-1: var(--system-100);
   --escala-tom-2: var(--system-500);
@@ -262,6 +266,12 @@
   --escala-semana-atendimento-texto: var(--system-900);
   --escala-semana-caixa-fundo: var(--func-attention-100);
   --escala-semana-caixa-texto: var(--neutral-dark-900);
+  --escala-semana-administrativo-fundo: var(--func-warning-50);
+  --escala-semana-administrativo-texto: var(--neutral-dark-900);
+  --escala-semana-apoio-fundo: var(--neutral-light-30);
+  --escala-semana-apoio-texto: var(--neutral-dark-800);
+  --escala-semana-outros-fundo: var(--neutral-light-20);
+  --escala-semana-outros-texto: var(--neutral-mid-400);
   --escala-semana-atencao: var(--text-danger);
 }
 

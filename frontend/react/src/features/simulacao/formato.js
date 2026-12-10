@@ -36,6 +36,9 @@ export const COR_FUNCAO = {
   "Farmacêutico": "var(--func-success-100)",
   Atendimento: "var(--system-100)",
   Caixa: "var(--func-attention-100)",
+  Administrativo: "var(--func-warning-50)",
+  Apoio: "var(--neutral-light-30)",
+  Outros: "var(--neutral-light-20)",
 };
 export const corDaFuncao = (f) => COR_FUNCAO[f] ?? "var(--surface-muted)";
-export const ORDEM_FUNCOES = ["Farmacêutico", "Atendimento", "Caixa"];
+export { ORDEM_FUNCOES } from "../cargos.js";

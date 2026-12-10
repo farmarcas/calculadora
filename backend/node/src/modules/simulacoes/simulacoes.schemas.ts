@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { horariosEntrada } from '../cadastros/cadastros.schemas.js';
+import { FUNCOES_NO_CALCULO } from '../cadastros/funcoes.js';
 
 const vazio = z.object({}).strict();
 const id = z.object({ id: z.string().uuid() }).strict();
@@ -32,7 +33,7 @@ export const turnoSchema = z
   .strict();
 
 export const REGRAS = ['atual', 'r42', 'r40'] as const;
-export const FUNCOES_ESCALA = ['Farmacêutico', 'Atendimento', 'Caixa'] as const;
+export const FUNCOES_ESCALA = FUNCOES_NO_CALCULO;
 
 // Vaga simulada: a matrícula (VAGA-n) só vem de volta para vagas que já existem.
 // Turno de uma vaga nova (a matrícula `VAGA-n` é dada pelo servidor ao criar a vaga).

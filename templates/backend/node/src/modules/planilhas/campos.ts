@@ -1,3 +1,5 @@
+import { FUNCOES_CONFIG, FUNCOES_NO_CALCULO } from '../cadastros/funcoes.js';
+
 export type CampoDef = {
   chave: string;
   rotulo: string;
@@ -107,11 +109,6 @@ const CAMPOS_FATURAMENTO: CampoDef[] = [
   },
 ];
 
-const FUNCOES_CONFIG: [string, string][] = [
-  ['farmaceutico', 'Farmacêutico'],
-  ['atendimento', 'Atendimento'],
-  ['caixa', 'Caixa'],
-];
 const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '');
 const ehSimNao = (v: string) => /^(sim|nao|não|s|n|x|true|false|1|0|yes|no)$/i.test(v.trim());
 
@@ -510,7 +507,7 @@ export const CAMPOS_FUNCIONARIO: CampoDef[] = [
   },
 ];
 
-export const FUNCOES_ESCALA = ['Farmacêutico', 'Atendimento', 'Caixa'] as const;
+export const FUNCOES_ESCALA = FUNCOES_NO_CALCULO;
 
 export const CAMPOS_BASE: CampoDef[] = [
   {

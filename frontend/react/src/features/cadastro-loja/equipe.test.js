@@ -70,6 +70,22 @@ describe("cargo é só o do dropdown", () => {
   });
 });
 
+describe("carga mensal 'Outra' (digitada)", () => {
+  const ok = { ...formularioVazio(), nome: "Ana Souza", cargoSel: "Caixa" };
+  it("aceita número inteiro de 1 a 260 ou vazio; recusa o resto", () => {
+    const campos = (c) => errosDoFuncionario({ ...ok, cargaMensalH: c }).map((e) => e.campo);
+    expect(campos("120")).toEqual([]);
+    expect(campos("")).toEqual([]);
+    expect(campos("0")).toContain("cargaMensalH");
+    expect(campos("261")).toContain("cargaMensalH");
+    expect(campos("100.5")).toContain("cargaMensalH");
+    expect(campos("abc")).toContain("cargaMensalH");
+  });
+  it("vai para a API como número", () => {
+    expect(funcionarioParaApi({ ...ok, cargaMensalH: "120" }, "L1", true).cargaMensalH).toBe(120);
+  });
+});
+
 describe("intervalo do funcionário", () => {
   const base = { entrada: "08:00", saida: "17:00", iniIntervalo: "", fimIntervalo: "" };
   it("sem intervalo é válido", () => {

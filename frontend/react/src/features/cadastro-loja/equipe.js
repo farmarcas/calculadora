@@ -3,6 +3,9 @@ import { FUNCOES } from "../cargos.js";
 export { FUNCOES };
 // Cargas mensais que o motor entende (÷ 5 = semanal): 220 = 44h, 210 = 42h, 200 = 40h.
 export const CARGAS = [220, 210, 200];
+// Valor do seletor que abre o campo para digitar as horas do mês (1 a 260, o que o servidor aceita).
+export const OUTRA_CARGA = "outra";
+export const CARGA_MAXIMA = 260;
 export const DIAS_CURTOS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 export const soDigitos = (v) => String(v ?? "").replace(/\D/g, "");
@@ -81,6 +84,7 @@ export const errosDoFuncionario = (v) => {
   if (!v.nome || v.nome.trim().length < 2) e.push({ campo: "nome", texto: "Informe o nome completo." });
   if (v.cpf && !cpfValido(v.cpf)) e.push({ campo: "cpf", texto: "CPF inválido. Confira os números." });
   if (!v.cargoSel) e.push({ campo: "cargo", texto: "Escolha o cargo." });
+  if (v.cargaMensalH !== "" && v.cargaMensalH != null && !(Number.isInteger(Number(v.cargaMensalH)) && Number(v.cargaMensalH) >= 1 && Number(v.cargaMensalH) <= CARGA_MAXIMA)) e.push({ campo: "cargaMensalH", texto: `Informe as horas do mês, de 1 a ${CARGA_MAXIMA}, só números inteiros.` });
   if (!!v.entrada !== !!v.saida) e.push({ campo: v.entrada ? "saida" : "entrada", texto: "Informe a entrada e a saída juntas." });
   else if (v.entrada && v.entrada === v.saida) e.push({ campo: "saida", texto: "A saída precisa ser diferente da entrada." });
   const erroIntervalo = erroDoIntervalo(v);

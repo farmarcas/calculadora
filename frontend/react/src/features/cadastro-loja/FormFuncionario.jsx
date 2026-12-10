@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Botao } from "../../components/ui/index.jsx";
-import { CARGAS, DIAS_CURTOS, FUNCOES, OUTRO, ROTULO_OUTRO, errosDoFuncionario, formatarCpf } from "./equipe.js";
+import { CARGAS, DIAS_CURTOS, ehDoze36, FUNCOES, OUTRO, ROTULO_OUTRO, errosDoFuncionario, formatarCpf } from "./equipe.js";
 
 const CAMPO = "h-10 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)] focus:border-2 focus:border-[var(--system-500)] focus:outline-none aria-[invalid=true]:border-[var(--border-danger)]";
 
@@ -65,6 +65,12 @@ export default function FormFuncionario({ inicial, editando, salvando, onSalvar,
           </div>
         </fieldset>
       </div>
+      <label className="mt-3 flex flex-col gap-1 text-sm text-[var(--text-strong)] sm:w-64">Regime de trabalho
+        <select className={CAMPO} value={ehDoze36(v.regime) ? "12x36" : "padrao"} onChange={(e) => setV({ ...v, regime: e.target.value === "12x36" ? "12x36" : ehDoze36(v.regime) ? "" : v.regime })}>
+          <option value="padrao">Padrão (segue a regra da simulação)</option>
+          <option value="12x36">12x36 (12h de trabalho, 36h de descanso)</option>
+        </select>
+      </label>
       <label className="mt-3 flex items-center gap-2 text-sm text-[var(--text-strong)]"><input type="checkbox" className="h-4 w-4" checked={v.horarioFixo} onChange={(e) => setV({ ...v, horarioFixo: e.target.checked })} />Horário fixo (não remanejar na redistribuição da escala)</label>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-[var(--text-secondary)]">Salvo na hora, sem usar o botão Salvar alterações.</span>

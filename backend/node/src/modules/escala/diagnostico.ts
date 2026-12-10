@@ -47,6 +47,8 @@ export type TurnoDiag = Omit<TurnoPessoa, 'funcao'> & {
   status: string;
   motivo: string | null;
   funcao: string | null;
+  // Spec 066: "12x36" quando a pessoa trabalha nesse regime; ausente = Padrão.
+  regime?: string | null;
 };
 export type CargaMeta = {
   arquivo: string;

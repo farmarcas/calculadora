@@ -1,3 +1,4 @@
+import { normalizarRegime } from '../regras/doze36.js';
 import { FUNCOES_NO_CALCULO } from './funcoes.js';
 import { z } from 'zod';
 import { normalizarCnpj } from '../ge/cnpj.js';
@@ -91,7 +92,13 @@ export const funcionarioSchema = z
     iniIntervalo: horaHHMM.nullable().optional(),
     fimIntervalo: horaHHMM.nullable().optional(),
     dias: z.array(z.number().int().min(0).max(6)).max(7).optional(),
-    regime: z.string().trim().max(30).optional(),
+    // Spec 066: "12 x 36", "12X36" e "12×36" viram "12x36"; os demais textos ficam como vieram (Padrão).
+    regime: z
+      .string()
+      .trim()
+      .max(30)
+      .transform((r) => normalizarRegime(r) as string)
+      .optional(),
     // Horário fixo: a redistribuição da escala não remaneja esta pessoa.
     horarioFixo: z.boolean().optional(),
   })

@@ -117,3 +117,55 @@ describe('avaliarSimulacao', () => {
     expect(r.avisos.some((x) => x.regra === 'vaga-sem-turnos')).toBe(true);
   });
 });
+
+describe('avaliarSimulacao — regime 12x36 (spec 066)', () => {
+  const diasSemana = [0, 1, 2, 3, 4, 5, 6].map((dia) => ({ dia, abre: 7, fecha: 19 }));
+  const doze: PessoaSim[] = [
+    { matricula: 'A', nome: 'Ana', funcao: 'Farmacêutico', cargaH: 44, regime: '12x36' },
+  ];
+  const turnoA = [0, 2, 4, 6].map((d) => t('A', d, 7, 19, 12, 13));
+  const roda = (turnos: TurnoSim[], quadroX = doze, regra = 'r40') =>
+    avaliarSimulacao({
+      regra: regraPara(regra as 'r40', false),
+      dias: diasSemana,
+      minimos: { Farmacêutico: 0 },
+      quadro: quadroX,
+      turnos,
+    });
+
+  it('turno de 12 h em dias alternados não gera erro nem aviso de jornada, em qualquer regra', () => {
+    for (const r of ['atual', 'r42', 'r40']) {
+      const x = roda(turnoA, doze, r);
+      expect(x.erros.filter((e) => e.matricula === 'A')).toEqual([]);
+      expect(x.avisos.filter((e) => e.regra === 'doze36')).toEqual([]);
+    }
+  });
+
+  it('a mesma pessoa no Padrão recebe os erros de sempre', () => {
+    const x = roda(turnoA, [{ ...doze[0]!, regime: undefined }]);
+    expect(x.erros.some((e) => e.regra === 'jornada-diaria')).toBe(true);
+  });
+
+  it('dois dias seguidos avisam das 36 horas de descanso', () => {
+    const x = roda([t('A', 0, 7, 19, 12, 13), t('A', 1, 7, 19, 12, 13)]);
+    expect(x.avisos.some((a) => a.regra === 'doze36' && a.texto.includes('36 horas'))).toBe(true);
+  });
+
+  it('turno acima de 12 horas avisa', () => {
+    const x = roda([t('A', 0, 6, 19, 12, 13)]);
+    expect(x.avisos.some((a) => a.regra === 'doze36' && a.texto.includes('passa de 12'))).toBe(
+      true,
+    );
+  });
+
+  it('mais de 4 dias por semana avisa', () => {
+    const x = roda([0, 1, 2, 3, 4].map((d) => t('A', d, 7, 19, 12, 13)));
+    expect(x.avisos.some((a) => a.regra === 'doze36' && a.texto.includes('no máximo 4'))).toBe(
+      true,
+    );
+  });
+
+  it('pessoa 12x36 sem turno não dá erro', () => {
+    expect(roda([]).erros).toEqual([]);
+  });
+});

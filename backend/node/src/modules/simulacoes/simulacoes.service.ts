@@ -270,6 +270,7 @@ export const makeSimulacoesService = (
       nome: t.nome,
       funcao: t.funcao,
       cargaH: t.cargaH,
+      ...(t.regime ? { regime: t.regime } : {}),
     }));
     const turnos: TurnoSim[] = ts.flatMap((t) =>
       t.dias.map((dia) => ({
@@ -294,6 +295,7 @@ export const makeSimulacoesService = (
       iniIntervalo: t.iniIntervalo,
       fimIntervalo: t.fimIntervalo,
       fixo: fixos.has(t.matricula),
+      ...(t.regime ? { regime: t.regime } : {}),
     }));
     return { quadro, turnos: emMinutosDeHora(turnos), equipe };
   };
@@ -504,7 +506,7 @@ export const makeSimulacoesService = (
         const l = await loja(s.lojaId);
         const novaRegra = regraPara(b.regra, l.convencao8h24, tabela);
         const pessoas = (quadro ?? s.quadro).map(
-          (p) => ({ matricula: p.matricula, cargaH: p.cargaH }) as HorarioPessoa,
+          (p) => ({ matricula: p.matricula, cargaH: p.cargaH, regime: p.regime }) as HorarioPessoa,
         );
         turnos = ajustarJornada(turnos ?? s.turnos, pessoas, novaRegra);
       }

@@ -6,6 +6,7 @@ import type { TurnosLoja } from '../regras/turnos.js';
 import { custosEfetivos, tabelaEncargosDeHoje } from '../custos/encargos-loja.js';
 import type { CustosGravados } from '../custos/custos.schemas.js';
 import { parametrosRepository } from '../parametros/parametros.repository.js';
+import { ehDoze36, REGIME_DOZE36 } from '../regras/doze36.js';
 import { funcaoNoCalculo } from '../cadastros/funcoes.js';
 import { normalizarHorarios } from '../cadastros/horarios.js';
 import type { CargaMeta, LojaDiag, TurnoDiag } from './diagnostico.js';
@@ -219,6 +220,7 @@ export const escalaRepository = (geId: string) => {
           iniIntervalo: f.iniIntervalo,
           fimIntervalo: f.fimIntervalo,
           cargaH: f.cargaSemanalH ?? Math.round(f.dias.length * (f.saida! - f.entrada!)),
+          regime: ehDoze36(f.regime) ? REGIME_DOZE36 : null,
           status: funcaoNoCalculo(f.funcaoEscala) ? 'ok' : 'fora_calculo',
           motivo: null,
         }));

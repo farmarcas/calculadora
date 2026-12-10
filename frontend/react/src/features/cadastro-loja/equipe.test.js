@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cargoDoFuncionario, cpfValido, erroDoIntervalo, errosDoFuncionario, formularioDe, formularioVazio, FUNCOES, funcionarioParaApi, mascararCpf, ROTULO_OUTRO, resumoDeDias } from "./equipe.js";
+import { cargoDoFuncionario, ehDoze36, cpfValido, erroDoIntervalo, errosDoFuncionario, formularioDe, formularioVazio, FUNCOES, funcionarioParaApi, mascararCpf, ROTULO_OUTRO, resumoDeDias } from "./equipe.js";
 
 describe("CPF", () => {
   it("valida os dígitos verificadores", () => {
@@ -101,5 +101,18 @@ describe("intervalo do funcionário", () => {
   it("formulário de um funcionário traz o intervalo gravado", () => {
     expect(formularioDe({ entrada: "08:00", saida: "17:00", iniIntervalo: "12:00", fimIntervalo: "13:00" })).toMatchObject({ iniIntervalo: "12:00", fimIntervalo: "13:00" });
     expect(formularioDe({})).toMatchObject({ iniIntervalo: "", fimIntervalo: "" });
+  });
+});
+
+describe("regime 12x36 (spec 066)", () => {
+  it("reconhece as variações e trata o resto como Padrão", () => {
+    for (const r of ["12x36", "12 x 36", "12X36", "12×36"]) expect(ehDoze36(r)).toBe(true);
+    for (const r of ["6x1", "CLT", "", null, undefined]) expect(ehDoze36(r)).toBe(false);
+  });
+  it("leva o regime do cadastro ao formulário e de volta à API", () => {
+    const v = formularioDe({ nome: "Ana", funcaoEscala: "Farmacêutico", regime: "12x36", dias: [0] });
+    expect(v.regime).toBe("12x36");
+    expect(funcionarioParaApi(v, "L1", false).regime).toBe("12x36");
+    expect(formularioVazio().regime).toBe("");
   });
 });

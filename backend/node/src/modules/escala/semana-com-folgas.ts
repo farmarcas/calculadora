@@ -1,3 +1,4 @@
+import { ehDoze36 } from '../regras/doze36.js';
 // A semana com folgas (spec 043): pega a equipe e os horários do Cadastro, aplica as folgas e o rodízio de domingo (as mesmas
 // regras da spec 042, na tela), mede a cobertura real hora a hora e posiciona as contratações onde ainda falta gente.
 // Puro e sem banco: é a fonte única do cenário (cartão) e da Simulação aberta por Personalizar.
@@ -21,6 +22,8 @@ export type HorarioPessoa = {
   fimIntervalo: number | null;
   // Horário fixo no Cadastro: o esticamento (spec 046) não mexe no turno dessa pessoa.
   fixo?: boolean;
+  // Spec 066: "12x36" = horário fixo no ciclo de duas semanas; nenhum ajuste de jornada, folga ou esticamento mexe nele.
+  regime?: string;
   // Só para os avisos (spec 055): "Nome: não deu para afastar as folgas sem faltar gente." Sem nome, o aviso usa a função.
   nome?: string;
 };
@@ -156,6 +159,7 @@ export const aplicarFolgas = (a: {
   const diasDe = (m: string) => new Set(atuais.filter((t) => t.matricula === m).map((t) => t.dia));
   const falta = new Map<string, number>(
     a.horarios
+      .filter((h) => !ehDoze36(h.regime))
       .map((h): [string, number] => [h.matricula, diasDe(h.matricula).size - a.regra.dias])
       .filter(([, n]) => n > 0),
   );
@@ -344,12 +348,18 @@ export const ajustarJornada = (
   regra: Pick<Regra, 'dias' | 'maxDia' | 'teto'>,
 ): TurnoSim[] => {
   const cargaDe = new Map(horarios.map((h) => [h.matricula, h.cargaH]));
+  const doze = new Set(horarios.filter((h) => ehDoze36(h.regime)).map((h) => h.matricula));
   const teto = tetoEfetivo(regra as Regra);
   const quarto = (h: number) => Math.ceil(h * 4 - EPS) / 4;
   const porPessoa = new Map<string, TurnoSim[]>();
   for (const t of turnos) porPessoa.set(t.matricula, [...(porPessoa.get(t.matricula) ?? []), t]);
   const saida: TurnoSim[] = [];
   for (const [m, ts] of porPessoa) {
+    // Spec 066: quem é 12x36 tem turno de até 12 h; a regra de 44h/42h/40h não o corta.
+    if (doze.has(m)) {
+      saida.push(...ts);
+      continue;
+    }
     let lista = ts.map((t) =>
       liquidaDe(t) > regra.maxDia + EPS ? cortaFim(t, quarto(liquidaDe(t) - regra.maxDia)) : t,
     );
@@ -409,7 +419,7 @@ export const esticarTurnos = (a: {
 
   for (const funcao of exigidas) {
     const gente = a.horarios
-      .filter((h) => h.funcao === funcao && !h.fixo)
+      .filter((h) => h.funcao === funcao && !h.fixo && !ehDoze36(h.regime))
       .map((h) => ({ h, limite: Math.min(h.cargaH, teto) }))
       .filter((x) => atuais.some((t) => t.matricula === x.h.matricula))
       .sort(
@@ -491,7 +501,9 @@ export const esticarTurnos = (a: {
   // começo, sem passar do limite da pessoa, do horário da loja nem do descanso de 11 h. Em minutos inteiros.
   const minuto = (h: number) => Math.floor(h * 60 + 1e-6) / 60;
   const pessoas2 = a.horarios
-    .filter((h) => !h.fixo && atuais.some((t) => t.matricula === h.matricula))
+    .filter(
+      (h) => !h.fixo && !ehDoze36(h.regime) && atuais.some((t) => t.matricula === h.matricula),
+    )
     .sort((x, y) => x.matricula.localeCompare(y.matricula));
   for (const h of pessoas2) {
     const limite = Math.min(h.cargaH, teto);

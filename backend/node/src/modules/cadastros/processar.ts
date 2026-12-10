@@ -1,3 +1,4 @@
+import { normalizarRegime } from '../regras/doze36.js';
 import { FUNCOES_ESCALA } from '../planilhas/campos.js';
 import { FUNCOES_NO_CALCULO, funcaoNoCalculo } from './funcoes.js';
 import {
@@ -280,7 +281,7 @@ export const processarLinhas = (abas: Aba[], mapa: Mapeamento): Processado => {
         iniIntervalo: ini === null ? undefined : decimalParaHora(ini),
         fimIntervalo: fim === null ? undefined : decimalParaHora(fim),
         dias: dias ?? undefined,
-        regime: celula(l, m, 'regime') || undefined,
+        regime: normalizarRegime(celula(l, m, 'regime') || undefined) ?? undefined,
         horarioFixo: fixo === null ? undefined : (fixo as boolean),
         linha: n,
       });

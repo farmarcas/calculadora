@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { regraPara } from '../regras/perfis.js';
 import {
   esticarTurnos,
+  ajustarJornada,
   aplicarFolgas,
   coberturaDaFuncao,
   semanaComFolgas,
@@ -631,5 +632,30 @@ describe('aplicarFolgas: evitar a segunda e espalhar o mesmo cargo (spec 061)', 
     const b = aplicarFolgas({ horarios: equipe(5), dias: dias(), regra: r40, minimos });
     expect(b.retirados).toEqual(a.retirados);
     expect(b.avisos).toEqual(a.avisos);
+  });
+});
+
+describe('regime 12x36 (spec 066)', () => {
+  const doze: HorarioPessoa = {
+    matricula: 'D',
+    funcao: 'Farmacêutico',
+    cargaH: 44,
+    dias: [0, 2, 4, 6],
+    entrada: 7,
+    saida: 19,
+    iniIntervalo: 12,
+    fimIntervalo: 13,
+    regime: '12x36',
+  };
+  it('ajustarJornada não corta o turno de 12 h nem os dias de quem é 12x36', () => {
+    const turnos = turnosDosHorarios([doze]);
+    const r = ajustarJornada(turnos, [doze], { dias: 5, maxDia: 8, teto: 40 });
+    expect(r).toEqual(turnos);
+  });
+  it('sem o regime, o mesmo turno é cortado', () => {
+    const padrao = { ...doze, regime: undefined };
+    const turnos = turnosDosHorarios([padrao]);
+    const r = ajustarJornada(turnos, [padrao], { dias: 5, maxDia: 8, teto: 40 });
+    expect(r).not.toEqual(turnos);
   });
 });

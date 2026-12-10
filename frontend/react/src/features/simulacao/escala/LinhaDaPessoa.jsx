@@ -84,7 +84,7 @@ export default function LinhaDaPessoa({ pessoa, turno, turnosDaPessoa = [], ini,
     <div role="row" className={`grid items-center gap-x-1 border-t border-[var(--border-subtle)] py-1.5 ${simulada ? "bg-[var(--color-primary-soft)]" : ""}`} style={{ gridTemplateColumns: colunas }}>
       <div className="min-w-0 pl-9">
         <div className={`truncate text-[13px] leading-4 font-bold ${simulada ? "text-[var(--color-primary)]" : "text-[var(--text-strong)]"}`}>{simulada ? (previa ? "Turno sugerido" : "Contratação simulada") : pessoa.nome}</div>
-        <div className="truncate text-[11px] leading-4 text-[var(--text-secondary)]">{simulada ? rotuloSimulada : `${pessoa.funcao} · ${pessoa.cargaH}h`}</div>
+        <div className="truncate text-[11px] leading-4 text-[var(--text-secondary)]">{simulada ? rotuloSimulada : `${pessoa.funcao} · ${pessoa.cargaH}h`}{!simulada && pessoa.regime === "12x36" && <span className="ml-1 rounded-[4px] border border-[var(--border-strong)] px-1 text-[10px] font-bold text-[var(--text-secondary)]" title="Regime 12x36: turno de até 12h e 36h de descanso">12x36</span>}</div>
         {!simulada && onDesligar && <button type="button" onClick={onDesligar} aria-label={`Desligar ${pessoa.nome}`} className="cursor-pointer border-0 bg-transparent p-0 text-[11px] leading-4 font-bold text-[var(--text-danger)] hover:underline">Desligar</button>}
         {simulada && onRemover && <button type="button" onClick={onRemover} className="cursor-pointer border-0 bg-transparent p-0 text-[11px] leading-4 font-bold text-[var(--text-danger)] hover:underline">Remover</button>}
       </div>

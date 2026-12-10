@@ -1,6 +1,6 @@
 import { celulasDaFuncao, descricaoDaCelula, minimoDaFuncao } from "./escala-regras.js";
 
-export const COR_DA_FUNCAO = { Farmacêutico: "var(--escala-farmaceutico)", Atendimento: "var(--escala-atendimento)", Caixa: "var(--escala-caixa)" };
+export const COR_DA_FUNCAO = { Farmacêutico: "var(--escala-farmaceutico)", Atendimento: "var(--escala-atendimento)", Caixa: "var(--escala-caixa)", Administrativo: "var(--escala-administrativo)", Apoio: "var(--escala-apoio)", Outros: "var(--escala-outros)" };
 // A dica da célula: o que a hora tem e, quando há, quem está no intervalo (a razão de faltar com a barra passando por cima).
 const textoDoIntervaloNaHora = (c, emIntervalo) => (c.ok ? `Em intervalo (não precisa de cobertura): ${emIntervalo.join(", ")}` : `Em intervalo: ${emIntervalo.join(", ")}`);
 const dicaDaHora = (c, emIntervalo) => {

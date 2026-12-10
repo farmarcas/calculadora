@@ -103,14 +103,14 @@ describe('planilha modelo', () => {
     expect(bruto('Funcionários')).toContain('CNPJ da loja *');
   });
 
-  it('a coluna Cargo oferece a lista Farmacêutico, Atendimento e Caixa, que impede outro valor', async () => {
+  it('a coluna Cargo oferece a lista dos seis cargos, que impede outro valor', async () => {
     const { wb, funcionarios } = await cabecalhos();
     const col = funcionarios.indexOf('Cargo') + 1;
     const ws = wb.getWorksheet('Funcionários')!;
     for (const linha of [2, 3, 500, 2000]) {
       const v = ws.getCell(linha, col).dataValidation;
       expect(v.type).toBe('list');
-      expect(v.formulae).toEqual(['"Farmacêutico,Atendimento,Caixa"']);
+      expect(v.formulae).toEqual(['"Farmacêutico,Atendimento,Caixa,Administrativo,Apoio,Outros"']);
       expect(v.allowBlank).toBe(true);
       expect(v.showErrorMessage).toBe(true);
       expect(v.errorStyle).toBe('stop');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cargoDoFuncionario, cpfValido, erroDoIntervalo, errosDoFuncionario, formularioDe, formularioVazio, FUNCOES, funcionarioParaApi, mascararCpf, ROTULO_OUTRO, resumoDeDias, rotuloDoSexo, SEXOS } from "./equipe.js";
+import { cargoDoFuncionario, cpfValido, erroDoIntervalo, errosDoFuncionario, formularioDe, formularioVazio, FUNCOES, funcionarioParaApi, mascararCpf, ROTULO_SEM_CARGO, resumoDeDias, rotuloDoSexo, SEXOS } from "./equipe.js";
 import { gravaSexoDaEquipe, veSexoDaEquipe } from "../../api/perfis.js";
 
 describe("CPF", () => {
@@ -42,12 +42,11 @@ describe("formulário de funcionário", () => {
     expect(campos({ ...ok, entrada: "08:00", saida: "" })).toContain("saida");
     expect(campos({ ...ok, entrada: "", saida: "" })).toEqual([]);
   });
-  it("corpo da API: função vira funcaoEscala; 'outro' fica fora do cálculo; matrícula é gerada", () => {
+  it("corpo da API: função vira funcaoEscala (os seis cargos contam); matrícula é gerada", () => {
     const farma = funcionarioParaApi(ok, "L1", true);
     expect(farma).toMatchObject({ nome: "Ana Souza", lojaId: "L1", funcaoEscala: "Farmacêutico", cargo: "Farmacêutico", cargaMensalH: 220, dias: [0, 1, 2, 3, 4] });
     expect(farma.matricula).toMatch(/^EQ-/);
-    const outro = funcionarioParaApi({ ...ok, cargoSel: "outro" }, "L1", true);
-    expect(outro).toMatchObject({ funcaoEscala: null, cargo: "Outros Cargos (Fora do Cálculo)" });
+    for (const c of ["Administrativo", "Apoio", "Outros"]) expect(funcionarioParaApi({ ...ok, cargoSel: c }, "L1", true)).toMatchObject({ funcaoEscala: c, cargo: c });
     // ao editar, horário em branco limpa (null); ao criar, em branco nem vai
     expect(funcionarioParaApi({ ...ok, entrada: "", saida: "", matricula: "M1" }, "L1", false)).toMatchObject({ matricula: "M1", entrada: null, saida: null });
     expect(funcionarioParaApi({ ...ok, entrada: "", saida: "" }, "L1", true)).not.toHaveProperty("entrada");
@@ -55,20 +54,36 @@ describe("formulário de funcionário", () => {
 });
 
 describe("cargo é só o do dropdown", () => {
-  it("o dropdown tem Farmacêutico, Atendimento e Caixa, mais 'Outros Cargos (Fora do Cálculo)'", () => {
-    expect(FUNCOES).toEqual(["Farmacêutico", "Atendimento", "Caixa"]);
-    expect(ROTULO_OUTRO).toBe("Outros Cargos (Fora do Cálculo)");
+  it("o dropdown tem os seis cargos, todos no cálculo (spec 069)", () => {
+    expect(FUNCOES).toEqual(["Farmacêutico", "Atendimento", "Caixa", "Administrativo", "Apoio", "Outros"]);
   });
   it("a lista mostra o cargo do dropdown, nunca o texto livre antigo", () => {
     expect(cargoDoFuncionario({ funcaoEscala: "Atendimento", cargo: "Atendente / Balconista" })).toBe("Atendimento");
-    expect(cargoDoFuncionario({ funcaoEscala: null, cargo: "Gerente e Farmaceutico" })).toBe("Outros Cargos (Fora do Cálculo)");
-    expect(cargoDoFuncionario({ funcaoEscala: "Apoio", cargo: "Auxiliar" })).toBe("Outros Cargos (Fora do Cálculo)");
+    expect(cargoDoFuncionario({ funcaoEscala: "Apoio", cargo: "Auxiliar" })).toBe("Apoio");
+    expect(cargoDoFuncionario({ funcaoEscala: "Outros", cargo: "x" })).toBe("Outros");
+    expect(cargoDoFuncionario({ funcaoEscala: null, cargo: "Gerente e Farmaceutico" })).toBe(ROTULO_SEM_CARGO);
   });
-  it("editar quem era Apoio abre como 'Outros Cargos'; sem função também", () => {
-    expect(formularioDe({ nome: "A", funcaoEscala: "Apoio" }).cargoSel).toBe("outro");
-    expect(formularioDe({ nome: "A", funcaoEscala: null, cargo: "Gerente" }).cargoSel).toBe("outro");
+  it("editar abre com o cargo da pessoa; sem cargo abre em branco para escolher", () => {
+    expect(formularioDe({ nome: "A", funcaoEscala: "Apoio" }).cargoSel).toBe("Apoio");
+    expect(formularioDe({ nome: "A", funcaoEscala: null, cargo: "Gerente" }).cargoSel).toBe("");
     expect(formularioDe({ nome: "A", funcaoEscala: "Caixa" }).cargoSel).toBe("Caixa");
     expect("cargoTexto" in formularioVazio()).toBe(false);
+  });
+});
+
+describe("carga mensal 'Outra' (digitada)", () => {
+  const ok = { ...formularioVazio(), nome: "Ana Souza", cargoSel: "Caixa" };
+  it("aceita número inteiro de 1 a 260 ou vazio; recusa o resto", () => {
+    const campos = (c) => errosDoFuncionario({ ...ok, cargaMensalH: c }).map((e) => e.campo);
+    expect(campos("120")).toEqual([]);
+    expect(campos("")).toEqual([]);
+    expect(campos("0")).toContain("cargaMensalH");
+    expect(campos("261")).toContain("cargaMensalH");
+    expect(campos("100.5")).toContain("cargaMensalH");
+    expect(campos("abc")).toContain("cargaMensalH");
+  });
+  it("vai para a API como número", () => {
+    expect(funcionarioParaApi({ ...ok, cargaMensalH: "120" }, "L1", true).cargaMensalH).toBe(120);
   });
 });
 

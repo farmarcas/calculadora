@@ -175,7 +175,14 @@ const main = async () => {
       quadro,
       premissas: {
         horarios: semana,
-        minimos: { Farmacêutico: 1, Atendimento: 1, Caixa: 1, Apoio: 0, Perfumaria: 0 },
+        minimos: {
+          Farmacêutico: 1,
+          Atendimento: 1,
+          Caixa: 1,
+          Administrativo: 0,
+          Apoio: 0,
+          Outros: 0,
+        },
         convencao8h24: false,
         custos: null,
         regra: 'r40',

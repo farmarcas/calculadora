@@ -97,7 +97,7 @@ model Funcionario {
   cpf           String?
   lojaId        String    @map("loja_id") @db.Uuid
   cargo         String?
-  // Farmacêutico, Atendimento, Caixa, Apoio, Perfumaria; nulo = fora do cálculo de escala.
+  // Farmacêutico, Atendimento, Caixa, Administrativo, Apoio, Outros; nulo = sem cargo (pendência de cadastro).
   funcaoEscala  String?   @map("funcao_escala")
   cargaSemanalH Int?      @map("carga_semanal_h")
   // Carga mensal digitada; a semanal é derivada (mensal ÷ 5).

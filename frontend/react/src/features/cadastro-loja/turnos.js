@@ -1,6 +1,7 @@
 // Contas puras dos turnos (sem React), espelhando as regras do servidor: o mínimo só conta dentro do horário de funcionamento,
 // turnos podem se sobrepor e passar do horário, e hora sem turno é aviso (não erro).
-export const FUNCOES = ["Farmacêutico", "Atendimento", "Caixa"];
+import { FUNCOES } from "../cargos.js";
+export { FUNCOES };
 export const MAX_TURNOS = 6;
 const EPS = 1e-9;
 

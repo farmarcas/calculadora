@@ -13,9 +13,9 @@ const Dica = ({ texto }) => (
 );
 
 // Menu aberto (280 px) ou recolhido (72 px, só ícones). Quem navega é a casca: aqui só se escolhe a folha.
-export default function MenuLateral({ perfil, folha, aberto, onNavegar, id }) {
-  const itens = itensDoMenu(perfil);
-  const atual = itemDaFolha(perfil, folha);
+export default function MenuLateral({ perfil, folha, aberto, onNavegar, id, flags }) {
+  const itens = itensDoMenu(perfil, flags);
+  const atual = itemDaFolha(perfil, folha, flags);
   const [expandidos, setExpandidos] = useState(() => ({ [atual?.id]: true }));
   const [painel, setPainel] = useState(null); // item cujo painel de subitens está aberto (menu recolhido)
   const raiz = useRef(null);

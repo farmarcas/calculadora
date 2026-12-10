@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { destinoDoItem, folhaAtual, folhas, itemDaFolha, itensDoMenu, telaTemFaixa, telaTemFiltroDeGrupo } from "./menu.js";
 
-const ids = (perfil) => itensDoMenu(perfil).map((i) => i.id);
+const ids = (perfil, flags) => itensDoMenu(perfil, flags).map((i) => i.id);
+const LIGADA = { escala_inteligente: true };
 
 describe("menu por perfil", () => {
   it("o operador vê Minhas Lojas, Parâmetros legais, Escala e Grupos, todos diretos (sem submenu)", () => {
     expect(ids("PLATFORM_OPERATOR")).toEqual(["lojas", "parametros", "escala", "grupos"]);
     for (const i of itensDoMenu("PLATFORM_OPERATOR")) expect(i.filhos).toBeUndefined();
   });
-  it.each(["TENANT_ADMIN", "SCHEDULE_MANAGER", "SCHEDULE_VIEWER"])("%s vê só Minhas Lojas e Escala, diretos", (p) => {
+  it.each(["TENANT_ADMIN", "SCHEDULE_MANAGER", "SCHEDULE_VIEWER"])("%s vê só Minhas Lojas e Escala, diretos (a Escala Inteligente depende da flag)", (p) => {
     expect(ids(p)).toEqual(["lojas", "escala"]);
   });
   it("Diagnóstico e Simulações não são itens do menu: ficam nas abas da Escala", () => {
@@ -61,5 +62,32 @@ describe("filtro de Grupo", () => {
   it("não aparece no que vale para toda a plataforma", () => {
     expect(telaTemFiltroDeGrupo({ tela: "cadastros", secao: "parametros" }, true)).toBe(false);
     expect(telaTemFiltroDeGrupo({ tela: "grupos", secao: null }, true)).toBe(false);
+  });
+});
+
+describe("Escala Inteligente só com a flag escala_inteligente", () => {
+  it.each(["PLATFORM_OPERATOR", "TENANT_ADMIN", "SCHEDULE_MANAGER", "SCHEDULE_VIEWER"])("%s: flag desligada, ausente ou carregando esconde o item do menu", (p) => {
+    expect(ids(p)).not.toContain("escalas");
+    expect(ids(p, {})).not.toContain("escalas");
+    expect(ids(p, { escala_inteligente: false })).not.toContain("escalas");
+    expect(folhas(p, { escala_inteligente: false }).map((f) => f.id)).not.toContain("escalas");
+  });
+  it("só o valor true liga (qualquer outra coisa conta como desligada)", () => {
+    expect(ids("TENANT_ADMIN", { escala_inteligente: "true" })).not.toContain("escalas");
+    expect(ids("TENANT_ADMIN", { escala_inteligente: 1 })).not.toContain("escalas");
+  });
+  it("flag ligada mostra o item, depois da Escala", () => {
+    expect(ids("TENANT_ADMIN", LIGADA)).toEqual(["lojas", "escala", "escalas"]);
+    expect(ids("PLATFORM_OPERATOR", LIGADA)).toEqual(["lojas", "parametros", "escala", "escalas", "grupos"]);
+  });
+  it("endereço direto (?tela=escalas) com a flag desligada não abre o módulo: cai na primeira tela", () => {
+    expect(folhaAtual("TENANT_ADMIN", "escalas", null, {}).tela).not.toBe("escalas");
+    expect(folhaAtual("TENANT_ADMIN", "escalas", null, {}).id).toBe("lojas");
+    expect(folhaAtual("TENANT_ADMIN", "escalas", null, LIGADA).tela).toBe("escalas");
+  });
+  it("o item atual do menu também respeita a flag", () => {
+    const f = folhaAtual("TENANT_ADMIN", "escalas", null, LIGADA);
+    expect(itemDaFolha("TENANT_ADMIN", f, LIGADA)?.id).toBe("escalas");
+    expect(itemDaFolha("TENANT_ADMIN", f, {})).toBeUndefined();
   });
 });

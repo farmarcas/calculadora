@@ -62,6 +62,8 @@ services:
       VITE_MIXPANEL_REPLAY_PERCENT: ${MIXPANEL_REPLAY_PERCENT:-}
       VITE_USERSNAP_SPACE_KEY: ${USERSNAP_SPACE_KEY:-}
       VITE_MIXPANEL_FLAGS: ${MIXPANEL_FLAGS:-}
+      # Só desenvolvimento: lista de flags forçadas como ligadas (ex.: escala_inteligente). Vazio = nenhuma.
+      VITE_FLAGS_FORCADAS: ${FLAGS_FORCADAS:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     volumes:

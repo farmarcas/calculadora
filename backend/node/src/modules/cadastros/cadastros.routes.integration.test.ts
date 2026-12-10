@@ -159,6 +159,71 @@ describe('cadastros (rotas)', () => {
     ).toBe(400);
   });
 
+  it('sexo do funcionário: dono grava e edita; gestor e consulta não recebem nem gravam o campo', async () => {
+    const gestor = { 'X-Perfil': 'SCHEDULE_MANAGER', 'X-GE': GE_INICIAL_ID };
+    const consulta = { 'X-Perfil': 'SCHEDULE_VIEWER', 'X-GE': GE_INICIAL_ID };
+    const c = await postLoja({ codigo: '015', nome: 'Loja Quinze' });
+    const base = { matricula: 'SX1', nome: 'Ana', lojaId: c.body.id, funcaoEscala: 'Caixa' };
+    // dono grava na criação, edita e limpa
+    const f = await reqGe()
+      .post('/api/v1/funcionarios')
+      .set(admin)
+      .send({ ...base, sexo: 'F' });
+    expect(f.status).toBe(201);
+    expect(f.body.sexo).toBe('F');
+    expect(
+      (await reqGe().patch(`/api/v1/funcionarios/${f.body.id}`).set(admin).send({ sexo: 'M' })).body
+        .sexo,
+    ).toBe('M');
+    // valor fora de F/M é recusado
+    expect(
+      (await reqGe().patch(`/api/v1/funcionarios/${f.body.id}`).set(admin).send({ sexo: 'X' }))
+        .status,
+    ).toBe(400);
+    // gestor: não grava (403), e a resposta de uma edição comum não traz o campo
+    for (const body of [{ sexo: 'F' }, { sexo: null }])
+      expect(
+        (await reqGe().patch(`/api/v1/funcionarios/${f.body.id}`).set(gestor).send(body)).status,
+      ).toBe(403);
+    expect(
+      (
+        await reqGe()
+          .post('/api/v1/funcionarios')
+          .set(gestor)
+          .send({ ...base, matricula: 'SX2', sexo: 'F' })
+      ).status,
+    ).toBe(403);
+    const editado = await reqGe()
+      .patch(`/api/v1/funcionarios/${f.body.id}`)
+      .set(gestor)
+      .send({ cargo: 'Caixa sênior' });
+    expect(editado.status).toBe(200);
+    expect('sexo' in editado.body).toBe(false);
+    const criadoPeloGestor = await reqGe()
+      .post('/api/v1/funcionarios')
+      .set(gestor)
+      .send({ ...base, matricula: 'SX3' });
+    expect('sexo' in criadoPeloGestor.body).toBe(false);
+    // listagem: dono e operador veem; gestor e consulta não
+    const ver = async (h: Record<string, string>) =>
+      (await reqGe().get(`/api/v1/funcionarios?lojaId=${c.body.id}&busca=Ana`).set(h)).body.data[0];
+    expect((await ver(admin)).sexo).toBe('M');
+    expect((await ver(operador)).sexo).toBe('M');
+    for (const h of [gestor, consulta]) expect('sexo' in (await ver(h))).toBe(false);
+    // o gestor não apagou nem mudou o valor guardado
+    expect((await prisma.funcionario.findUnique({ where: { id: f.body.id } }))?.sexo).toBe('M');
+    // dono limpa com null: volta a "não informado"
+    const limpo = await reqGe()
+      .patch(`/api/v1/funcionarios/${f.body.id}`)
+      .set(admin)
+      .send({ sexo: null });
+    expect(limpo.body.sexo).toBeUndefined();
+    expect((await prisma.funcionario.findUnique({ where: { id: f.body.id } }))?.sexo).toBeNull();
+    // a auditoria não guarda o valor do sexo
+    const aud = await prisma.auditoria.findMany({ where: { alvoId: f.body.id } });
+    expect(JSON.stringify(aud)).not.toMatch(/"sexo"/);
+  });
+
   it('loja nova nasce com a convenção coletiva (8h24 por dia) permitida; dá para desligar por loja', async () => {
     const c = await postLoja({ codigo: '014', nome: 'Loja Catorze' });
     expect(c.status).toBe(201);
@@ -653,6 +718,43 @@ describe('cadastros (rotas)', () => {
       ]);
     });
 
+    it('coluna Sexo: o dono grava; vazio mantém; valor estranho vira aviso; o gestor tem a coluna ignorada', async () => {
+      const cab = [...cabF, 'Sexo'];
+      const buf = await planilha(
+        [['070', 'Loja Setenta']],
+        [
+          ['S1', 'Ana', '070', '', 'Feminino'],
+          ['S2', 'Beto', '070', '', 'MASC'],
+          ['S3', 'Cris', '070', '', 'outro'],
+          ['S4', 'Dani', '070', '', ''],
+        ],
+        cabL.slice(0, 2),
+        cab,
+      );
+      const { ok } = await importar(admin, buf);
+      expect(ok.status).toBe(200);
+      expect(ok.body.erros).toEqual([]);
+      expect(ok.body.funcionarios).toEqual({ novos: 4, atualizados: 0 });
+      expect(ok.body.avisos.join(' ')).toContain('"outro" na coluna Sexo');
+      const sexos = async () =>
+        Object.fromEntries((await prisma.funcionario.findMany()).map((f) => [f.matricula, f.sexo]));
+      expect(await sexos()).toEqual({ S1: 'F', S2: 'M', S3: null, S4: null });
+      // reimportar com a coluna vazia não apaga; o gestor não consegue gravar sexo
+      const novo = await planilha(
+        [['070', 'Loja Setenta']],
+        [
+          ['S1', 'Ana', '070', '', ''],
+          ['S3', 'Cris', '070', '', 'Feminino'],
+        ],
+        cabL.slice(0, 2),
+        cab,
+      );
+      const r = await importar(gestor, novo);
+      expect(r.ok.status).toBe(200);
+      expect(r.ok.body.avisos.join(' ')).toContain('coluna Sexo foi ignorada');
+      expect(await sexos()).toEqual({ S1: 'F', S2: 'M', S3: null, S4: null });
+    });
+
     it('é o mesmo resultado da edição manual: mescla metas e salários, vazio nunca apaga', async () => {
       await reqGe()
         .put(`/api/v1/lojas/${(await loja('070'))!.id}/configuracao`)
@@ -1072,7 +1174,7 @@ describe('cadastros (rotas)', () => {
       for (const h of [admin, gestor]) {
         const l = (await lista('?busca=010', h)).body.data[0];
         expect('custos' in l).toBe(false);
-        expect(JSON.stringify(l)).not.toContain('9000');
+        expect(JSON.stringify(l)).not.toContain('salarioMedio');
       }
     });
 

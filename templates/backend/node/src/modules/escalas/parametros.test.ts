@@ -34,6 +34,24 @@ describe('parâmetros com vigência', () => {
     expect(faseVigente(c, '2027-07-01')).toMatchObject({ repousosPorSemana: 2 });
     expect(faseVigente(c, '2026-12-15')).toMatchObject({ repousosPorSemana: 1 });
   });
+  it('lê a regra de domingo da mulher (nível e limite) com vigência', () => {
+    const c = montarConfig(
+      [
+        ...linhas,
+        {
+          chave: 'domingoFeminino',
+          valor: { nivel: 'erro', domingosSeguidosMax: 3 },
+          vigenciaInicio: '2027-01-01',
+        },
+      ],
+      '2027-07-01',
+    );
+    expect(c.domingoFeminino).toEqual({ nivel: 'erro', domingosSeguidosMax: 3 });
+    expect(montarConfig(linhas, '2027-07-01').domingoFeminino).toEqual({
+      nivel: 'aviso',
+      domingosSeguidosMax: 2,
+    });
+  });
   it('sem parâmetros usa os valores de partida', () => {
     const c = montarConfig([], '2027-07-01');
     expect(c.interjornadaMin).toBe(660);

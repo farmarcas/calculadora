@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cargoDoFuncionario, ehDoze36, cpfValido, erroDoIntervalo, errosDoFuncionario, formularioDe, formularioVazio, FUNCOES, funcionarioParaApi, mascararCpf, ROTULO_SEM_CARGO, resumoDeDias } from "./equipe.js";
+import { cargoDoFuncionario, ehDoze36, cpfValido, erroDoIntervalo, errosDoFuncionario, formularioDe, formularioVazio, FUNCOES, funcionarioParaApi, mascararCpf, ROTULO_SEM_CARGO, resumoDeDias, rotuloDoSexo, SEXOS } from "./equipe.js";
+import { gravaSexoDaEquipe, veSexoDaEquipe } from "../../api/perfis.js";
 
 describe("CPF", () => {
   it("valida os dígitos verificadores", () => {
@@ -129,5 +130,45 @@ describe("regime 12x36 (spec 066)", () => {
     expect(v.regime).toBe("12x36");
     expect(funcionarioParaApi(v, "L1", false).regime).toBe("12x36");
     expect(formularioVazio().regime).toBe("");
+  });
+});
+
+describe("sexo do funcionário (dado pessoal)", () => {
+  const v = { ...formularioVazio(), nome: "Ana Souza", cargoSel: "Caixa" };
+  it("o seletor tem Não informado, Feminino e Masculino", () => {
+    expect(SEXOS.map((o) => [o.valor, o.rotulo])).toEqual([["", "Não informado"], ["F", "Feminino"], ["M", "Masculino"]]);
+  });
+  it("o formulário parte de 'não informado' e traz o valor gravado (qualquer outra coisa vira vazio)", () => {
+    expect(formularioVazio().sexo).toBe("");
+    expect(formularioDe({ sexo: "F" }).sexo).toBe("F");
+    expect(formularioDe({ sexo: "M" }).sexo).toBe("M");
+    expect(formularioDe({}).sexo).toBe("");
+    expect(formularioDe({ sexo: "X" }).sexo).toBe("");
+  });
+  it("na lista: rótulo discreto, traço quando não informado", () => {
+    expect(rotuloDoSexo("F")).toBe("Feminino");
+    expect(rotuloDoSexo("M")).toBe("Masculino");
+    expect(rotuloDoSexo(undefined)).toBe("—");
+  });
+  it("só o dono grava; o dono e o operador veem; os demais perfis não", () => {
+    expect(gravaSexoDaEquipe("TENANT_ADMIN")).toBe(true);
+    for (const p of ["PLATFORM_OPERATOR", "SCHEDULE_MANAGER", "SCHEDULE_VIEWER", undefined]) expect(gravaSexoDaEquipe(p)).toBe(false);
+    expect(veSexoDaEquipe("TENANT_ADMIN")).toBe(true);
+    expect(veSexoDaEquipe("PLATFORM_OPERATOR")).toBe(true);
+    for (const p of ["SCHEDULE_MANAGER", "SCHEDULE_VIEWER", undefined]) expect(veSexoDaEquipe(p)).toBe(false);
+  });
+  it("corpo da API: sem permissão o campo nem vai; com permissão, criar só envia se escolhido e editar limpa com null", () => {
+    expect(funcionarioParaApi({ ...v, sexo: "F" }, "L1", true)).not.toHaveProperty("sexo");
+    expect(funcionarioParaApi({ ...v, sexo: "F" }, "L1", false)).not.toHaveProperty("sexo");
+    expect(funcionarioParaApi(v, "L1", true, true)).not.toHaveProperty("sexo");
+    expect(funcionarioParaApi({ ...v, sexo: "F" }, "L1", true, true)).toMatchObject({ sexo: "F" });
+    expect(funcionarioParaApi({ ...v, sexo: "M" }, "L1", false, true)).toMatchObject({ sexo: "M" });
+    expect(funcionarioParaApi({ ...v, sexo: "" }, "L1", false, true)).toMatchObject({ sexo: null });
+  });
+  it("o sexo nunca vai para a análise de uso (Mixpanel)", () => {
+    const fontes = import.meta.glob("../../analytics/*.js", { query: "?raw", import: "default", eager: true });
+    const nomes = Object.keys(fontes).filter((n) => !n.endsWith(".test.js"));
+    expect(nomes.length).toBeGreaterThan(0);
+    for (const n of nomes) expect(fontes[n].toLowerCase(), n).not.toMatch(/sexo|genero|gênero/);
   });
 });

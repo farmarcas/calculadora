@@ -27,6 +27,9 @@ const CARGOS: Cargo[] = ['Atendente', 'Farmacêutico', 'Líder'];
 const minutosDe = (hhmm: string | undefined, padrao: number) =>
   hhmm ? Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) : padrao;
 
+const sexoDe = (v: string | null | undefined): 'F' | 'M' | null =>
+  v === 'F' || v === 'M' ? v : null;
+
 type FuncLike = { cargo: string | null; funcaoEscala: string | null };
 export const cargoDoFuncionario = (f: FuncLike): Cargo => {
   const t = (f.cargo ?? '').toLowerCase();
@@ -127,8 +130,10 @@ export const makeEscalasService = (repo: EscalasRepository, auditar: Auditor) =>
 
   const resposta = async (id: string) => {
     const { e, ctx, entrada } = await completa(id);
+    // O sexo é dado pessoal e só alimenta o motor: não sai na resposta.
+    const publica = { ...e, pessoas: e.pessoas.map(({ sexo: _sexo, ...p }) => p) };
     return {
-      escala: e,
+      escala: publica,
       analise: respostaDaAnalise(e, entrada, ctx),
       funcionamento: ctx.funcionamento,
       curva: ctx.curva,
@@ -197,6 +202,7 @@ export const makeEscalasService = (repo: EscalasRepository, auditar: Auditor) =>
             folgaFixaDow: p.folgaFixaDow,
             ultimoDomingoFolga: p.ultimoDomingoFolga,
             equilibrarDomingos: p.equilibrarDomingos,
+            sexo: sexoDe(porId.get(p.funcionarioId)?.sexo),
             ausencias: p.ausencias.flatMap((a) => diasEntre(a.inicio, a.fim, corpo.mes)),
           })),
         };

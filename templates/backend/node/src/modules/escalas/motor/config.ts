@@ -47,4 +47,5 @@ export const configPadrao: ConfigMotor = {
     },
   },
   farmaceutico: { nivel: 'erro' },
+  domingoFeminino: { nivel: 'aviso', domingosSeguidosMax: 2 },
 };

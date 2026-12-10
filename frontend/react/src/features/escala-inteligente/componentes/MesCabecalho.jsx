@@ -1,6 +1,7 @@
 import { Botao, Ficha } from "../../../components/ui/index.jsx";
 import { STATUS, nomeDoMes } from "../util.js";
 import { MesIcone } from "./MesIcone.jsx";
+import { MesMenuImprimir } from "./MesMenuImprimir.jsx";
 
 // Topo da tela: voltar, nome do mês, status e as ações da escala (Ajuda, Visão do dia, Imprimir, Publicar).
 const TOM_DA_FICHA = { ok: "ok", info: "neutro", neutro: "neutro" };
@@ -25,7 +26,7 @@ export function MesCabecalho({ escala, loja, celular, ajudaAberta, idDaAjuda, po
         <div className="flex flex-wrap gap-2">
           <Botao tipo="texto" onClick={onAjuda} aria-expanded={ajudaAberta} aria-controls={idDaAjuda} className={alvo}>Ajuda</Botao>
           <Botao tipo="secundario" tamanho="pequeno" onClick={onVerDia} className={alvo}>Visão do dia</Botao>
-          <Botao tipo="secundario" tamanho="pequeno" onClick={onImprimir} className={alvo}>Imprimir</Botao>
+          <MesMenuImprimir alvo={alvo} onEscolher={onImprimir} />
           {podePublicar && (
             <Botao tamanho="pequeno" onClick={onPublicar} disabled={publicando} className={alvo}>
               {publicando ? "Publicando" : "Publicar"}

@@ -498,6 +498,14 @@ export const CAMPOS_FUNCIONARIO: CampoDef[] = [
     sinonimos: ['horario fixo', 'horario_fixo', 'fixo', 'nao remanejar', 'turno fixo'],
     conteudo: ehSimNao,
   },
+  // Dado pessoal: só o dono e o operador gravam. Vazio não apaga o que já está cadastrado.
+  {
+    chave: 'sexo',
+    rotulo: 'Sexo',
+    obrigatorio: false,
+    exemplo: 'Feminino',
+    sinonimos: ['sexo', 'genero'],
+  },
   {
     chave: 'regime',
     rotulo: 'Regime',

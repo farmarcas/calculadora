@@ -13,6 +13,11 @@ const limpar = async () => {
   await prisma.escalaPessoa.deleteMany();
   await prisma.escalaCodigoTurno.deleteMany();
   await prisma.escala.deleteMany();
+  // O que outros arquivos de teste podem ter deixado preso à loja.
+  await prisma.batida.deleteMany();
+  await prisma.importacaoPonto.deleteMany();
+  await prisma.simulacao.deleteMany();
+  await prisma.carga.deleteMany();
   await prisma.funcionario.deleteMany();
   await prisma.loja.deleteMany();
 };
@@ -281,6 +286,31 @@ describe('escalas (rotas)', () => {
       await reqGe().get(`/api/v1/escalas/${e.id}`).set(admin)
     ).body.escala.codigos.find((c: { codigo: string }) => c.codigo === '1');
     expect(salvo.entrada).toBe(410);
+  });
+
+  it('mulher que trabalha dois domingos seguidos gera alerta, sem expor o sexo na resposta', async () => {
+    await prisma.funcionario.update({ where: { id: ids[0]! }, data: { sexo: 'F' } });
+    const e = (await criar({ modo: 'em_branco' })).body.escala;
+    expect(JSON.stringify(e)).not.toContain('sexo');
+    const pessoa = e.pessoas[0].id;
+    const aj = (dia: number) =>
+      reqGe()
+        .patch(`/api/v1/escalas/${e.id}/celulas`)
+        .set(admin)
+        .send({ pessoaId: pessoa, dia, codigo: 'D1' });
+    await aj(4);
+    const r = await aj(11);
+    expect(JSON.stringify(r.body)).not.toContain('sexo');
+    const alerta = r.body.analise.geral.achados.find(
+      (a: { tipo: string }) => a.tipo === 'domingoFeminino',
+    );
+    expect(alerta).toMatchObject({ gravidade: 'aviso', pessoaId: pessoa, dia: 11 });
+    // o mesmo para um homem não alerta
+    await prisma.funcionario.update({ where: { id: ids[0]! }, data: { sexo: 'M' } });
+    const depois = await reqGe().post(`/api/v1/escalas/${e.id}/analisar`).set(admin).send({});
+    expect(
+      depois.body.analise.geral.achados.some((a: { tipo: string }) => a.tipo === 'domingoFeminino'),
+    ).toBe(false);
   });
 
   it('visão do dia: curva, presentes e nota; mover horário aparece como ajuste', async () => {

@@ -1,14 +1,24 @@
+import { Fragment } from "react";
 import { LETRA_DIA, ehTrabalho, textoDaCelula } from "../util.js";
-import { celulaEmDestaque, ehAjustada, marcaDaCelula, rotuloDaCelula } from "../mes/qualidade.js";
+import { celulaEmDestaque, ehAjustada, inicioDeGrupo, marcaDaCelula, rotuloDaCelula } from "../mes/qualidade.js";
 import { resumoDaPessoa } from "../mes/formato.js";
 import { MesCelula } from "./MesCelula.jsx";
 
 // Grade no celular: um cartão por pessoa, com os dias numa faixa que rola para o lado. Alvos de 44 px.
-export function MesListaCelular({ dias, pessoas, grade, codigos, modo, achadosPorCelula, destaque, selecao, folgas, menosFolgas, onSelecionar }) {
+export function MesListaCelular({ dias, pessoas, grade, codigos, modo, achadosPorCelula, destaque, selecao, folgas, menosFolgas, separarPorCargo, onSelecionar }) {
   return (
     <ul aria-label="Escala por pessoa" className="m-0 flex list-none flex-col gap-3 p-0">
-      {pessoas.map((p) => (
-        <li key={p.id} className="rounded-card border border-line bg-surface-card pb-2 pt-3 shadow-card">
+      {pessoas.map((p, linha) => {
+        const grupo = separarPorCargo ? inicioDeGrupo(pessoas, linha) : null;
+        return (
+        <Fragment key={p.id}>
+        {grupo && (
+          <li className="flex items-baseline gap-3 rounded-card bg-[#F0F3F6] px-3 py-2">
+            <span className="text-sm font-bold text-[#172B4D]">{grupo.cargo}</span>
+            <span className="text-xs text-[#5E6C84]">{grupo.total} {grupo.total === 1 ? "pessoa" : "pessoas"}</span>
+          </li>
+        )}
+        <li className="rounded-card border border-line bg-surface-card pb-2 pt-3 shadow-card">
           <div className="flex items-baseline justify-between gap-2 px-3 pb-2">
             <span className="text-[15px] font-bold text-[#172B4D]">{p.nome}</span>
             <span className="text-xs text-[#5E6C84]">{p.matricula} · {p.cargo}</span>
@@ -46,7 +56,9 @@ export function MesListaCelular({ dias, pessoas, grade, codigos, modo, achadosPo
             </div>
           </div>
         </li>
-      ))}
+        </Fragment>
+        );
+      })}
     </ul>
   );
 }

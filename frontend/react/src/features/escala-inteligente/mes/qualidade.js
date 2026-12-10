@@ -2,7 +2,7 @@
 // A análise em si vem do servidor; aqui só escolhemos o recorte (cargos na grade), contamos e marcamos células.
 import { CARGOS, NOME_DIA, ROTULO_ACHADO, achadosPorCelula, ehTrabalho } from "../util.js";
 
-// Os cartões da faixa: 3 erros e 5 avisos, nesta ordem. `gravidade` é a de partida; se o servidor mandar outra
+// Os cartões da faixa: 3 erros e 6 avisos, nesta ordem. `gravidade` é a de partida; se o servidor mandar outra
 // (o farmacêutico pode ser aviso, conforme o parâmetro da rede), vale a que veio.
 export const CARTOES = [
   { tipo: "descanso", gravidade: "erro" },
@@ -12,6 +12,7 @@ export const CARTOES = [
   { tipo: "folgaFixa", gravidade: "aviso" },
   { tipo: "domingoSeguido", gravidade: "aviso" },
   { tipo: "domingosDesbalanceados", gravidade: "aviso" },
+  { tipo: "domingoFeminino", gravidade: "aviso" },
   { tipo: "horarioRepetido", gravidade: "aviso" },
 ];
 
@@ -24,6 +25,7 @@ const NOME_CURTO = {
   folgaFixa: "folga fixa fora do dia",
   domingoSeguido: "domingo seguido",
   domingosDesbalanceados: "domingos desbalanceados",
+  domingoFeminino: "domingo seguido sem folga quinzenal",
   horarioRepetido: "mesmo horário repetido",
   repouso: "menos folgas que o repouso",
 };
@@ -34,11 +36,17 @@ export const contagemPorCargo = (pessoas) => {
   return r;
 };
 
-// Primeira aba: o primeiro cargo que tem gente.
-export const abaInicial = (contagem) => CARGOS.find((c) => (contagem[c] ?? 0) > 0) ?? CARGOS[0];
+// Aba que mostra todos os funcionários juntos (vem antes das abas por cargo).
+export const ABA_TODOS = "Todos";
 
-// Cargos visíveis: o da aba (sempre) e os marcados em "Cargos na grade", na ordem dos cargos.
-export const cargosNaGrade = (aba, extras = {}) => CARGOS.filter((c) => c === aba || extras[c]);
+// Primeira aba: "Todos" quando há mais de um cargo; com um cargo só, esse cargo.
+export const abaInicial = (contagem) => {
+  const comGente = CARGOS.filter((c) => (contagem[c] ?? 0) > 0);
+  return comGente.length > 1 ? ABA_TODOS : (comGente[0] ?? CARGOS[0]);
+};
+
+// Cargos visíveis: todos na aba "Todos"; no resto, o da aba (e os marcados em "Cargos na grade", se o filtro estiver ligado).
+export const cargosNaGrade = (aba, extras = {}) => (aba === ABA_TODOS ? [...CARGOS] : CARGOS.filter((c) => c === aba || extras[c]));
 
 // Pessoas da grade: só os cargos visíveis, na ordem do cargo e depois na ordem da equipe.
 export const pessoasDaGrade = (pessoas, cargos) =>
@@ -47,6 +55,13 @@ export const pessoasDaGrade = (pessoas, cargos) =>
     .filter(({ p }) => cargos.includes(p.cargo))
     .sort((a, b) => CARGOS.indexOf(a.p.cargo) - CARGOS.indexOf(b.p.cargo) || a.i - b.i)
     .map(({ p }) => p);
+
+// Faixa de separação por cargo na aba "Todos": devolve { cargo, total } na primeira pessoa de cada cargo (a lista já vem ordenada por cargo).
+export const inicioDeGrupo = (pessoas, i) => {
+  const p = pessoas[i];
+  if (!p || (i > 0 && pessoas[i - 1].cargo === p.cargo)) return null;
+  return { cargo: p.cargo, total: pessoas.filter((x) => x.cargo === p.cargo).length };
+};
 
 const mediaPonderada = (valores, pesos) => {
   const total = pesos.reduce((s, x) => s + x, 0) || 1;

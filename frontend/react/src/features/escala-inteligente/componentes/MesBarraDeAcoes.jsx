@@ -8,6 +8,10 @@ const EM_BREVE = [
   ["banco", "Banco de horas", "Banco de horas chega na próxima etapa."],
 ];
 
+// Os botões da barra (Editar equipe, Tarefas, Semanal/Pontual, Feriados, Banco de horas, Desfazer, Limpar ajustes) estão ocultos por decisão
+// de produto (11/12/2026). Para trazê-los de volta, basta ligar esta constante; o código e as ações continuam aqui.
+const MOSTRAR_BOTOES = false;
+
 export function MesBarraDeAcoes({ somenteLeitura, celular, escopo, modo, temAjustes, onEscopo, onModo, onEmBreve, onDesfazer, onLimpar }) {
   const alvo = celular ? "!h-11" : "";
   const [equipe, tarefas, feriados, banco] = EM_BREVE;
@@ -16,6 +20,8 @@ export function MesBarraDeAcoes({ somenteLeitura, celular, escopo, modo, temAjus
   );
   return (
     <div className="nao-imprimir flex flex-wrap items-center gap-1">
+      {MOSTRAR_BOTOES && (
+        <>
       {breve(equipe)}
       {breve(tarefas)}
       <div role="group" aria-label="Quando vale o próximo ajuste" className="inline-flex gap-1">
@@ -26,6 +32,8 @@ export function MesBarraDeAcoes({ somenteLeitura, celular, escopo, modo, temAjus
       {breve(banco)}
       <Botao tipo="texto" onClick={onDesfazer} disabled={somenteLeitura || !temAjustes} className={alvo}>Desfazer</Botao>
       <Botao tipo="texto" onClick={onLimpar} disabled={somenteLeitura || !temAjustes} className={alvo}>Limpar ajustes</Botao>
+        </>
+      )}
       <div className="grow" />
       <Segmentado
         rotulo="Modo de exibição"

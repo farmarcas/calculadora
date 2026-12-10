@@ -14,6 +14,7 @@ import {
   horarioRepetido,
 } from './regras-da-pessoa.js';
 import { repouso } from './intervalo-e-repouso.js';
+import { domingoFeminino } from './regras-da-pessoa.js';
 import { faseVigente } from './base.js';
 
 const todos = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -256,5 +257,67 @@ describe('corrigir em um clique', () => {
     const e = entradaPrototipo(CUR);
     e.cfg = { ...configPadrao, interjornadaMin: 2000 };
     expect(corrigir(e, BRUNO, 15)).toBeNull();
+  });
+});
+
+describe('domingo da mulher (CLT art. 386)', () => {
+  const comMulher = () => {
+    const e = entradaPrototipo();
+    e.grade = e.grade.map((l) => l.map((c, k) => (e.dias[k]!.dow === 0 ? 'F' : c)));
+    e.pessoas = e.pessoas.map((p, i) => ({ ...p, sexo: i === 0 ? 'F' : 'M' }));
+    return e;
+  };
+  it('dois domingos seguidos trabalhados por mulher viram alerta no segundo', () => {
+    const e = comMulher();
+    e.grade[0]![3] = 'D1';
+    e.grade[0]![10] = 'D1';
+    const r = domingoFeminino(e, [0]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ tipo: 'domingoFeminino', gravidade: 'aviso', pessoa: 0, dia: 11 });
+  });
+  it('domingos alternados não geram alerta', () => {
+    const e = comMulher();
+    e.grade[0]![3] = 'D1';
+    e.grade[0]![17] = 'D1';
+    expect(domingoFeminino(e, [0])).toEqual([]);
+  });
+  it('quem não é mulher (ou não informou) fica de fora; o homem segue a regra geral de 3 domingos', () => {
+    const e = comMulher();
+    for (const k of [3, 10]) e.grade[1]![k] = 'D1';
+    expect(domingoFeminino(e, [1])).toEqual([]);
+    e.pessoas[1]!.sexo = null;
+    expect(domingoFeminino(e, [1])).toEqual([]);
+    e.grade[1]![17] = 'D1';
+    expect(analisar(e).achados.some((a) => a.tipo === 'domingoSeguido' && a.pessoa === 1)).toBe(
+      true,
+    );
+  });
+  it('a mulher não recebe também o alerta geral de domingo seguido (só o dela)', () => {
+    const e = comMulher();
+    for (const k of [3, 10, 17]) e.grade[0]![k] = 'D1';
+    const a = analisar(e, [0]).achados;
+    expect(a.filter((x) => x.tipo === 'domingoSeguido')).toEqual([]);
+    expect(a.filter((x) => x.tipo === 'domingoFeminino').map((x) => x.dia)).toEqual([11, 18]);
+  });
+  it('o nível vem do parâmetro: erro bloqueia, aviso só alerta', () => {
+    const e = comMulher();
+    for (const k of [3, 10]) e.grade[0]![k] = 'D1';
+    e.cfg = { ...configPadrao, domingoFeminino: { nivel: 'erro', domingosSeguidosMax: 2 } };
+    expect(domingoFeminino(e, [0])[0]!.gravidade).toBe('erro');
+    e.cfg = { ...configPadrao, domingoFeminino: { nivel: 'aviso', domingosSeguidosMax: 3 } };
+    expect(domingoFeminino(e, [0])).toEqual([]);
+  });
+  it('domingos desbalanceados comparam mulheres com mulheres e os demais entre si', () => {
+    const e = comMulher();
+    e.pessoas = e.pessoas.map((p, i) => ({ ...p, sexo: i <= 1 ? 'F' : 'M' }));
+    e.grade[0]![3] = 'D1'; // mulher 0 trabalha 1 domingo; mulher 1 nenhum; homens nenhum
+    const r = analisar(e, [0, 1, 2, 3]).achados.filter((a) => a.tipo === 'domingosDesbalanceados');
+    expect(r).toEqual([]);
+    for (const k of [3, 10, 17]) e.grade[0]![k] = 'D1';
+    expect(
+      analisar(e, [0, 1, 2, 3])
+        .achados.filter((a) => a.tipo === 'domingosDesbalanceados')
+        .map((a) => a.pessoa),
+    ).toEqual([0]);
   });
 });

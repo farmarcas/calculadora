@@ -116,3 +116,13 @@ Independentemente do runtime:
 - logs estruturados com `x-request-id`;
 - Docker multi-stage e usuário não-root;
 - entrega somente com lint, checagem de tipos e testes verdes.
+
+## Escala Inteligente (spec 066)
+
+Módulo `backend/node/src/modules/escalas/` (separado de `escala`, que é o diagnóstico).
+
+- **Motor de regras** em `motor/`: funções puras, sem banco, uma regra por arquivo, testadas contra a escala do protótipo. Quem muda uma regra altera um teste junto.
+- **Regras só por parâmetro com vigência.** Nenhum valor jurídico (11 h de descanso, intervalo, repouso por semana, domingos) fica fixo no motor: vem de `parametros_escala` pela data da escala (`parametros.ts`). Uma mudança de lei é uma linha nova com `vigencia_inicio`, nunca uma edição. Os valores iniciais estão marcados `validar` até o jurídico confirmar (ver `docs/escala-inteligente/pesquisa-legal.md`).
+- **Farmacêutico:** hora de funcionamento sem farmacêutico é erro (Lei 13.021/2014, art. 6º, I); o nível é o parâmetro `farmaceutico.nivel`.
+- **Gerador** em `gerador/`: determinístico, respeita folga fixa, ausências, domingos 2x1, repouso da semana e descanso entre turnos.
+- **Publicar** responde 422 `ESCALA_COM_ERROS` com a lista de erros. O acesso por loja segue a tabela de `shared/middlewares/guarda-de-lojas.ts`.

@@ -80,6 +80,7 @@ model Loja {
   funcionarios Funcionario[]
   cargas       Carga[]
   simulacoes   Simulacao[]
+  escalas      Escala[]
   importacoesPonto ImportacaoPonto[]
   batidas      Batida[]
 
@@ -117,6 +118,7 @@ model Funcionario {
 
   loja Loja           @relation(fields: [lojaId], references: [id])
   ge   GrupoEconomico @relation(fields: [geId], references: [id])
+  escalaPessoas EscalaPessoa[]
 
   @@index([lojaId])
   @@index([geId])
@@ -428,4 +430,147 @@ model ParametroEncargo {
 
   @@index([regime, vigenciaInicio])
   @@map("parametros_encargos")
+}
+
+// Escala Inteligente (spec 066): a escala mensal da loja, pessoa por pessoa e dia por dia.
+model Escala {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  geId          String    @map("ge_id") @db.Uuid
+  lojaId        String    @map("loja_id") @db.Uuid
+  nome          String
+  // AAAA-MM
+  mes           String
+  inicio        DateTime  @db.Date
+  fim           DateTime  @db.Date
+  // rascunho | agendada | ativa | encerrada
+  status        String    @default("rascunho")
+  // Retrato dos parâmetros usados na análise (para a escala publicada não mudar sozinha).
+  regras        Json?
+  criadoPor     String    @map("criado_por")
+  atualizadoPor String    @map("atualizado_por")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  loja    Loja                @relation(fields: [lojaId], references: [id])
+  pessoas EscalaPessoa[]
+  codigos EscalaCodigoTurno[]
+  ajustes EscalaAjuste[]
+
+  @@index([lojaId, status])
+  @@index([geId])
+  @@map("escalas")
+}
+
+model EscalaPessoa {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  escalaId           String    @map("escala_id") @db.Uuid
+  funcionarioId      String    @map("funcionario_id") @db.Uuid
+  // Posição na lista: a primeira pessoa a chegar fica no topo.
+  ordem              Int
+  // Atendente | Farmacêutico | Líder
+  cargo              String
+  // 5x2_40h | 5x2_42h | 6x1 | 12x36
+  regime             String    @default("5x2_40h")
+  // 0 = domingo … 6 = sábado; nulo = sem folga fixa.
+  folgaFixaDow       Int?      @map("folga_fixa_dow")
+  ultimoDomingoFolga DateTime? @map("ultimo_domingo_folga") @db.Date
+  equilibrarDomingos Boolean   @default(true) @map("equilibrar_domingos")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  escala      Escala           @relation(fields: [escalaId], references: [id], onDelete: Cascade)
+  funcionario Funcionario      @relation(fields: [funcionarioId], references: [id])
+  ausencias   EscalaAusencia[]
+  celulas     EscalaCelula[]
+
+  @@unique([escalaId, funcionarioId])
+  @@index([escalaId])
+  @@map("escala_pessoas")
+}
+
+model EscalaAusencia {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  escalaPessoaId   String   @map("escala_pessoa_id") @db.Uuid
+  // ferias | atestado | outro
+  tipo             String
+  inicio           DateTime @db.Date
+  fim              DateTime @db.Date
+  motivo           String?
+  contaNaCobertura Boolean  @default(false) @map("conta_na_cobertura")
+
+  pessoa EscalaPessoa @relation(fields: [escalaPessoaId], references: [id], onDelete: Cascade)
+
+  @@index([escalaPessoaId])
+  @@map("escala_ausencias")
+}
+
+// Código de turno da escala: 1..4 (semana), S1.. (sábado), D1.. (domingo). Horários em minutos.
+model EscalaCodigoTurno {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  escalaId    String  @map("escala_id") @db.Uuid
+  // semana | sabado | domingo
+  tipo        String
+  codigo      String
+  entrada     Int
+  saidaAlmoco Int     @map("saida_almoco")
+  volta       Int
+  saida       Int
+  estendido   Boolean @default(false)
+
+  escala Escala @relation(fields: [escalaId], references: [id], onDelete: Cascade)
+
+  @@unique([escalaId, codigo])
+  @@map("escala_codigos_turno")
+}
+
+// Uma célula da grade: o que a pessoa faz no dia (código do turno, F ou AUS).
+model EscalaCelula {
+  id             String @id @default(uuid(7)) @db.Uuid
+  escalaPessoaId String @map("escala_pessoa_id") @db.Uuid
+  // Dia do mês (1 a 31).
+  dia            Int
+  codigo         String
+  // gerada | pontual | semanal
+  origem         String @default("gerada")
+  // Horários movidos na visão do dia (substituem o código): { entrada, saidaAlmoco, volta, saida }
+  horarios       Json?
+
+  pessoa EscalaPessoa @relation(fields: [escalaPessoaId], references: [id], onDelete: Cascade)
+
+  @@unique([escalaPessoaId, dia])
+  @@map("escala_celulas")
+}
+
+// Histórico de ajustes: base do desfazer e do "quem mudou e quando".
+model EscalaAjuste {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  escalaId       String   @map("escala_id") @db.Uuid
+  escalaPessoaId String   @map("escala_pessoa_id") @db.Uuid
+  // pontual | semanal
+  escopo         String
+  // Células afetadas: [{ dia, antes, depois }]
+  mudancas       Json
+  feitoPor       String   @map("feito_por")
+  feitoEm        DateTime @default(now()) @map("feito_em") @db.Timestamptz(3)
+  desfeito       Boolean  @default(false)
+
+  escala Escala @relation(fields: [escalaId], references: [id], onDelete: Cascade)
+
+  @@index([escalaId, feitoEm])
+  @@map("escala_ajustes")
+}
+
+// Regras da escala com data de vigência (FR-022): nunca se edita; uma mudança é versão nova.
+model ParametroEscala {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  chave          String
+  valor          Json
+  vigenciaInicio DateTime @map("vigencia_inicio") @db.Date
+  // Marca de conferência: "validar" até o jurídico confirmar.
+  situacao       String   @default("validar")
+  criadoPor      String   @map("criado_por")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([chave, vigenciaInicio])
+  @@map("parametros_escala")
 }

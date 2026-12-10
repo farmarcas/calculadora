@@ -17,6 +17,7 @@ import { perfilNoGe } from './shared/auth/mapa-perfil.js';
 import { cadastrosRouter } from './modules/cadastros/cadastros.routes.js';
 import { painelRouter } from './modules/cadastros/painel.routes.js';
 import { escalaRouter } from './modules/escala/escala.routes.js';
+import { escalasRouter } from './modules/escalas/escalas.routes.js';
 import { simulacoesRouter } from './modules/simulacoes/simulacoes.routes.js';
 import { custosRouter } from './modules/custos/custos.routes.js';
 import { geRouter } from './modules/ge/ge.routes.js';
@@ -109,6 +110,7 @@ export const createApp = (deps: AppDeps = {}) => {
     cadastrosRouter(),
     painelRouter(),
     escalaRouter(),
+    escalasRouter(),
     simulacoesRouter(),
     custosRouter(),
   );

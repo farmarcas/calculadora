@@ -57,4 +57,7 @@ export const FUNCOES_PADRAO_MINIMO: Record<string, number> = {
   Farmacêutico: 1,
   Atendimento: 0,
   Caixa: 0,
+  Administrativo: 0,
+  Apoio: 0,
+  Outros: 0,
 };

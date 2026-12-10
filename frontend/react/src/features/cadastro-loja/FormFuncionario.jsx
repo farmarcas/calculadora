@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Botao } from "../../components/ui/index.jsx";
-import { CARGAS, DIAS_CURTOS, FUNCOES, OUTRO, ROTULO_OUTRO, errosDoFuncionario, formatarCpf } from "./equipe.js";
+import { CARGAS, DIAS_CURTOS, FUNCOES, errosDoFuncionario, formatarCpf } from "./equipe.js";
 
 const CAMPO = "h-10 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-strong)] focus:border-2 focus:border-[var(--system-500)] focus:outline-none aria-[invalid=true]:border-[var(--border-danger)]";
 
@@ -36,7 +36,6 @@ export default function FormFuncionario({ inicial, editando, salvando, onSalvar,
           <select {...aria("cargo")} className={CAMPO} value={v.cargoSel} onChange={set("cargoSel")}>
             <option value="">Selecione</option>
             {FUNCOES.map((f) => <option key={f} value={f}>{f}</option>)}
-            <option value={OUTRO}>{ROTULO_OUTRO}</option>
           </select>
           <Erro c="cargo" />
         </label>

@@ -1,8 +1,9 @@
 // Regras da "Escala da semana" (spec 041), puras e sem React: monta a semana de cada pessoa a partir do que a Escala por hora
 // já usa (quadro, turnos e dias abertos). Nenhuma conta nova: horas, dias e intervalo vêm de escala-regras.js.
+import { ORDEM_FUNCOES } from "../../cargos.js";
 import { NOMES_DIA, textoDoIntervalo, textoDoTurno, totalDaSemana } from "./escala-regras.js";
 
-export const ORDEM_DAS_FUNCOES = ["Farmacêutico", "Atendimento", "Caixa"];
+export const ORDEM_DAS_FUNCOES = ORDEM_FUNCOES;
 export const DIAS_DA_SEMANA = NOMES_DIA;
 
 // Uma célula: "turno" (com horário e intervalo), "folga" (dia aberto sem turno) ou "fechada" (a loja não abre).

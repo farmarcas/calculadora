@@ -22,6 +22,8 @@ export interface Pessoa {
   cargo: Cargo;
   // Dia da semana da folga fixa (0 = domingo); nulo = sem folga fixa.
   folgaFixaDow: number | null;
+  // F = mulher (a CLT, art. 386, pede revezamento quinzenal aos domingos); M ou nulo = a regra não se aplica.
+  sexo?: 'F' | 'M' | null;
 }
 
 export type Degrau = [pesoMin: number, quantidade: number];
@@ -50,6 +52,8 @@ export interface ConfigMotor {
   penalidades: { erro: number; tetoErro: number; aviso: number; tetoAviso: number };
   necessidade: Record<Cargo, { semana: Degrau[]; domingo: Degrau[] }>;
   farmaceutico: { nivel: 'erro' | 'aviso' };
+  // Mulheres: pelo menos um domingo de folga a cada `domingosSeguidosMax` (padrão 2, ou seja, folga quinzenal). Alerta por padrão.
+  domingoFeminino: { nivel: 'erro' | 'aviso'; domingosSeguidosMax: number };
 }
 
 export type Funcionamento = Record<TipoDia, { abre: number; fecha: number } | null>;
@@ -74,6 +78,7 @@ export type TipoAchado =
   | 'folgaFixa'
   | 'domingoSeguido'
   | 'domingosDesbalanceados'
+  | 'domingoFeminino'
   | 'horarioRepetido'
   | 'repouso';
 

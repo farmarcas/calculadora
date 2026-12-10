@@ -11,6 +11,7 @@ import { AppError } from '../../shared/errors/app-error.js';
 import { cadastrosRepository } from './cadastros.repository.js';
 import { mascararCpf } from './documentos.js';
 import { ocultarFaturamento } from './faturamento.js';
+import { ocultarSexo, veSexo } from './sexo.js';
 import * as S from './cadastros.schemas.js';
 import { makeCadastrosService, type CadastrosRepository } from './cadastros.service.js';
 
@@ -100,21 +101,34 @@ export const cadastrosRouter = (
     perfil !== 'TENANT_ADMIN' && perfil !== 'SCHEDULE_MANAGER' && f.cpf
       ? { ...f, cpf: mascararCpf(f.cpf) }
       : f;
+  // Sexo é dado pessoal: só o dono e o operador veem e gravam; os demais perfis nem o recebem, e a escrita é recusada.
+  const soDonoGravaSexo = (res: Response, body: { sexo?: unknown }) => {
+    if (body.sexo !== undefined && !veSexo(perfilDe(res)))
+      throw new AppError('Só o dono informa o sexo do funcionário', 403, 'SEM_PERMISSAO');
+  };
   r.get('/funcionarios', validate(S.listarReq), async (_req, res) => {
     const pag = await s(res).listarFuncionarios({
       ...v<typeof S.listarReq>(res).query,
       lojaIds: res.locals.lojasPermitidas,
     });
-    res.json({ ...pag, data: pag.data.map((f) => cpfPara(f, perfilDe(res))) });
+    res.json({
+      ...pag,
+      data: pag.data.map((f) => ocultarSexo(cpfPara(f, perfilDe(res)), perfilDe(res))),
+    });
   });
-  r.post('/funcionarios', escrita, validate(S.criarFuncReq), async (_req, res) =>
+  r.post('/funcionarios', escrita, validate(S.criarFuncReq), async (_req, res) => {
+    const { body } = v<typeof S.criarFuncReq>(res);
+    soDonoGravaSexo(res, body);
     res
       .status(201)
-      .json(await s(res).criarFuncionario(v<typeof S.criarFuncReq>(res).body, perfilDe(res))),
-  );
+      .json(ocultarSexo(await s(res).criarFuncionario(body, perfilDe(res)), perfilDe(res)));
+  });
   r.patch('/funcionarios/:id', escrita, validate(S.editarFuncReq), async (_req, res) => {
     const { params, body } = v<typeof S.editarFuncReq>(res);
-    res.json(await s(res).editarFuncionario(params.id, body, perfilDe(res)));
+    soDonoGravaSexo(res, body);
+    res.json(
+      ocultarSexo(await s(res).editarFuncionario(params.id, body, perfilDe(res)), perfilDe(res)),
+    );
   });
   r.delete('/funcionarios/:id', escrita, validate(S.porIdReq), async (_req, res) => {
     await s(res).removerFuncionario(v<typeof S.porIdReq>(res).params.id, perfilDe(res));

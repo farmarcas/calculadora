@@ -67,3 +67,12 @@
 ## Dependências
 
 Fase 1 → 2 → 3 → 4. Fase 5 depende de 2 e 4. Fase 6 pode andar junto com a 5. T017 e T018 podem começar já na Fase 2. Fora desta entrega: feriados, tarefas (cadastro), banco de horas, acompanhamento, conferir e publicar completo.
+
+## Fase 8: Domingo da mulher (CLT art. 386), 10/12/2026
+
+- [x] T039 Coluna `sexo` em `funcionarios` (migration `20261210120000_funcionario_sexo`) e parâmetro `domingoFeminino` com vigência
+- [x] T040 Motor: regra `domingoFeminino` (alerta por padrão), a regra geral de domingo seguido não vale para elas, domingos desbalanceados por grupo; parâmetro lido por `montarConfig`; testes
+- [x] T041 Gerador: rodízio de domingo 1x1 para mulheres, 2x1 para os demais; testes
+- [x] T042 API da escala não devolve o sexo; teste de integração do alerta
+- [x] T043 Tela da escala: cartão "Domingo seguido sem folga quinzenal" na faixa de qualidade
+- [ ] T044 Cadastro: campo Sexo no formulário e na lista da equipe, na planilha de importação e na API (dono e operador), sem analytics (em andamento por outro passo)

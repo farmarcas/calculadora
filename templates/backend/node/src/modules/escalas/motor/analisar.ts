@@ -3,6 +3,7 @@ import { descanso } from './descanso.js';
 import { farmaceutico } from './farmaceutico.js';
 import { intervalo, repouso } from './intervalo-e-repouso.js';
 import {
+  domingoFeminino,
   domingoSeguido,
   domingosDesbalanceados,
   domingosTrabalhados,
@@ -46,6 +47,7 @@ export const analisar = (e: Entrada, quem: number[] = e.pessoas.map((_, i) => i)
     ...cob.achados,
     ...folgaFixa(e, quem),
     ...domingoSeguido(e, quem),
+    ...domingoFeminino(e, quem),
     ...domingosDesbalanceados(e, quem),
     ...horarioRepetido(e, quem),
     ...repouso(e, quem),

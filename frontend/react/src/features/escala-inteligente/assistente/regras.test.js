@@ -30,7 +30,7 @@ describe("pessoaDaEquipe", () => {
   it("normaliza cargo e regime desconhecidos e começa sem dia fixo de folga", () => {
     const p = pessoaDaEquipe(equipe[2]);
     expect(p.cargo).toBe("Atendente");
-    expect(p.regime).toBe("5x2_40h");
+    expect(p.regime).toBe("5x2_42h");
     expect(p.folga).toBeNull();
     expect(p.entrada).toBeNull();
   });

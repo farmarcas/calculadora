@@ -45,5 +45,12 @@ export const montarConfig = (linhas: LinhaParametro[], dataRef: string): ConfigM
     penalidades: { ...configPadrao.penalidades, ...obj(qualidade['penalidades']) },
     necessidade: { ...configPadrao.necessidade, ...obj(v.get('necessidade')?.valor) },
     farmaceutico: { nivel: d('farmaceutico')['nivel'] === 'aviso' ? 'aviso' : 'erro' },
+    domingoFeminino: {
+      nivel: d('domingoFeminino')['nivel'] === 'erro' ? 'erro' : 'aviso',
+      domingosSeguidosMax: Number(
+        d('domingoFeminino')['domingosSeguidosMax'] ??
+          configPadrao.domingoFeminino.domingosSeguidosMax,
+      ),
+    },
   } as ConfigMotor;
 };

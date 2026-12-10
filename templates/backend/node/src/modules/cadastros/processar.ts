@@ -19,6 +19,7 @@ import { validarIntervalo } from './intervalo.js';
 import { cnpjDaPlanilha } from './documentos.js';
 import { formatarCnpj } from '../ge/cnpj.js';
 import { faturamentoDaLinha, type FaturamentoEntrada } from './faturamento.js';
+import { interpretarSexo } from './sexo.js';
 import { configuracaoDaLinha, lerSimNao, type ConfiguracaoLinha } from './configuracao.js';
 
 // Aceita "Simples Nacional", "Lucro Presumido", "Lucro Real" (e variações); qualquer outra coisa fica em branco.
@@ -65,6 +66,10 @@ export type FuncionarioInput = {
   dias?: number[];
   regime?: string;
   horarioFixo?: boolean;
+  // Sexo (F ou M); em branco = não informado (não apaga o que já está cadastrado).
+  sexo?: 'F' | 'M';
+  // Texto da coluna Sexo que não se entendeu: a gravação avisa e importa a linha sem o sexo.
+  sexoInvalido?: string;
   linha?: number;
 };
 export type ErroLinha = { aba: string; linha: number; motivo: string };
@@ -284,6 +289,8 @@ export const processarLinhas = (abas: Aba[], mapa: Mapeamento): Processado => {
       if (diasTxt && !dias) return erro('Dias trabalhados inválidos');
       const fixo = lerSimNao(celula(l, m, 'horario_fixo'));
       if (Number.isNaN(fixo)) return erro('Horário fixo: use Sim ou Não');
+      const sexoTxt = celula(l, m, 'sexo');
+      const sexo = interpretarSexo(sexoTxt);
       const cargo = celula(l, m, 'cargo') || undefined;
       const cargoDeduzido = deduzirFuncaoDetalhada(
         celula(l, m, 'funcao_escala') || undefined,
@@ -308,6 +315,8 @@ export const processarLinhas = (abas: Aba[], mapa: Mapeamento): Processado => {
         dias: dias ?? undefined,
         regime: celula(l, m, 'regime') || undefined,
         horarioFixo: fixo === null ? undefined : (fixo as boolean),
+        sexo: sexo ?? undefined,
+        sexoInvalido: sexo === null ? sexoTxt : undefined,
         linha: n,
       });
     });

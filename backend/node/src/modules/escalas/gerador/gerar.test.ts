@@ -71,6 +71,31 @@ describe('gerador da escala sugerida', () => {
     expect(folgas).toBe(2);
   });
 
+  it('mulher: o rodízio de domingo é 1x1 (nunca dois domingos seguidos) e os demais seguem 2x1', () => {
+    const g = base();
+    g.pessoas = g.pessoas.map((p, i) => ({ ...p, sexo: i < 4 ? 'F' : 'M' }));
+    const grade = gerar(g);
+    const a = analisar(comoEntrada(g, grade));
+    expect(a.achados.filter((x) => x.tipo === 'domingoFeminino')).toEqual([]);
+    const domingos = g.dias.filter((d) => d.dow === 0).map((d) => d.n - 1);
+    for (const i of [0, 1, 2, 3]) {
+      const trabalhados = domingos.map((k) => grade[i]![k] !== 'F' && grade[i]![k] !== 'AUS');
+      for (let k = 1; k < trabalhados.length; k++)
+        expect(trabalhados[k - 1] && trabalhados[k]).toBe(false);
+    }
+  });
+
+  it('mulher com o último domingo de folga informado continua o 1x1 a partir dele', () => {
+    const g = base();
+    g.pessoas = g.pessoas.map((p, i) => ({ ...p, sexo: i === 0 ? 'F' : 'M' }));
+    g.pessoas[0]!.ultimoDomingoFolga = '2027-06-27';
+    const grade = gerar(g);
+    // 27/06 folga → trabalha 04/07, folga 11/07, trabalha 18/07, folga 25/07
+    expect(
+      [grade[0]![3], grade[0]![10], grade[0]![17], grade[0]![24]].map((c) => c === 'F'),
+    ).toEqual([false, true, false, true]);
+  });
+
   it('é determinístico', () => {
     expect(gerar(base())).toEqual(gerar(base()));
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { achadosPorCelula, comMenosFolgas, dataBR, diasDoMes, duracao, faixaDaNota, gradePorPessoa, hhmm, minutosDe, nomeDoMes, textoDaCelula, tipoDoCodigo } from "./util.js";
+import { semanasDoMes, achadosPorCelula, comMenosFolgas, dataBR, diasDoMes, duracao, faixaDaNota, gradePorPessoa, hhmm, minutosDe, nomeDoMes, textoDaCelula, tipoDoCodigo } from "./util.js";
 
 describe("util da Escala Inteligente", () => {
   it("formata horas e durações", () => {
@@ -51,5 +51,27 @@ describe("util da Escala Inteligente", () => {
     expect(faixaDaNota(95).tom).toBe("ok");
     expect(faixaDaNota(80).tom).toBe("neutro");
     expect(faixaDaNota(60).tom).toBe("aviso");
+  });
+});
+
+describe("semanas do mês (segunda a domingo)", () => {
+  it("julho de 2027 começa numa quinta: a primeira semana é parcial (1 a 4) e as seguintes vão de segunda a domingo", () => {
+    const w = semanasDoMes(diasDoMes("2027-07"));
+    expect(w.map((x) => [x.inicio, x.fim, x.colunas, x.completa])).toEqual([
+      [1, 4, 4, false],
+      [5, 11, 7, true],
+      [12, 18, 7, true],
+      [19, 25, 7, true],
+      [26, 31, 6, false],
+    ]);
+    expect(w.map((x) => x.n)).toEqual([1, 2, 3, 4, 5]);
+  });
+  it("mês que começa na segunda tem a primeira semana completa", () => {
+    const w = semanasDoMes(diasDoMes("2027-02"));
+    expect(w[0]).toMatchObject({ inicio: 1, fim: 7, completa: true });
+    expect(w).toHaveLength(4);
+  });
+  it("a soma das colunas é o número de dias do mês", () => {
+    expect(semanasDoMes(diasDoMes("2027-08")).reduce((s, x) => s + x.colunas, 0)).toBe(31);
   });
 });

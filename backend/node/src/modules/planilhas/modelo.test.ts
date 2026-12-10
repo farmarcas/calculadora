@@ -65,6 +65,7 @@ describe('planilha modelo', () => {
       'Horário de saída atual',
       'Dias trabalhados',
       'Horário fixo (Sim/Não)',
+      'Sexo',
     ])
       expect(funcionarios, col).toContain(col);
   });
@@ -82,6 +83,7 @@ describe('planilha modelo', () => {
       'Meta de <função>',
       'regime tributário',
       'Horário fixo',
+      'Sexo',
       'vazio nunca apaga',
     ])
       expect(texto, trecho).toContain(trecho);

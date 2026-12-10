@@ -35,7 +35,7 @@ function MesCelulaBase({ texto, codigo, domingo, marca, ajustada, selecionada, d
       title={rotulo}
       aria-pressed={selecionada}
       onClick={onSelecionar}
-      className={`${classesDaCelula({ codigo, domingo, marca, ajustada, selecionada, destaque, grande })} ${modoHora ? (grande ? "text-[11px]" : "text-[9.5px]") : ""}`}
+      className={`${classesDaCelula({ codigo, domingo, marca, ajustada, selecionada, destaque, grande })} ${modoHora ? (grande ? "text-[11px]" : "text-[9.5px] print:text-[8px] print:tracking-tighter") : ""}`}
       style={codigo === "AUS" ? { background: "repeating-linear-gradient(45deg,#D6D8DB 0 3px,#F0F3F6 3px 6px)" } : undefined}
     >
       {texto}

@@ -17,7 +17,8 @@ import { MesTabelasDeHorarios } from "../componentes/MesTabelasDeHorarios.jsx";
 import { achadosPorCelula, comMenosFolgas, diasDoMes, gradePorPessoa, nomeDoMes, tipoDoDia } from "../util.js";
 import { diaParaAVisao } from "./formato.js";
 import { linhasDoBloqueio, ehBloqueioDePublicacao, tituloDoBloqueio } from "./publicar.js";
-import { abaInicial, analiseDosCargos, cargosNaGrade, cartoesDeQualidade, contagemPorCargo, destaqueDoTipo, ehAjustada, folgasDasPessoas, pessoasDaGrade, totaisDeQualidade } from "./qualidade.js";
+import { escalaDeImpressao } from "./impressao.js";
+import { ABA_TODOS, abaInicial, analiseDosCargos, cargosNaGrade, cartoesDeQualidade, contagemPorCargo, destaqueDoTipo, ehAjustada, folgasDasPessoas, pessoasDaGrade, totaisDeQualidade } from "./qualidade.js";
 import { mensagemDeErro } from "./turnos.js";
 import { useEhCelular } from "./useEhCelular.js";
 import { useEscalaDoMes } from "./useEscalaDoMes.js";
@@ -103,6 +104,28 @@ function TelaDoMes({ dados, aplicar, loja, podeEscrever, onVoltar, onVerDia }) {
     setSelecao({ pessoaId: pessoa.id, dia });
   };
 
+  // Imprime no modo escolhido (por código, com a legenda dos turnos, ou por hora) e volta ao modo que estava na tela.
+  const imprimir = (modoDeImpressao) => {
+    const antes = modo;
+    setModo(modoDeImpressao);
+    const voltar = () => {
+      setModo(antes);
+      window.removeEventListener("afterprint", voltar);
+    };
+    window.addEventListener("afterprint", voltar);
+    setTimeout(() => {
+      // Mede a grade já no modo escolhido e ajusta o zoom para a folha sair em uma página só.
+      const alvo = document.getElementById("escala-mes-grade");
+      const tabela = alvo?.querySelector("table");
+      if (alvo && tabela) {
+        // A legenda dos turnos e o título só existem no papel: reserva a altura deles.
+        const reserva = modoDeImpressao === "codigo" ? 120 : 60;
+        alvo.style.setProperty("--zoom-impressao", String(escalaDeImpressao(tabela.offsetWidth, alvo.offsetHeight + reserva)));
+      }
+      window.print();
+    }, 150);
+  };
+
   const publicar = async () => {
     setPublicando(true);
     setBloqueio(null);
@@ -178,7 +201,7 @@ function TelaDoMes({ dados, aplicar, loja, podeEscrever, onVoltar, onVerDia }) {
     </MesPainelDaCelula>
   );
 
-  const propsDaGrade = { dias, pessoas, grade, codigos: escala.codigos, modo, achadosPorCelula: mapa, destaque, selecao, folgas, menosFolgas, onSelecionar: selecionar };
+  const propsDaGrade = { separarPorCargo: aba === ABA_TODOS, dias, pessoas, grade, codigos: escala.codigos, modo, achadosPorCelula: mapa, destaque, selecao, folgas, menosFolgas, onSelecionar: selecionar };
   return (
     <div className={`mx-auto flex w-full max-w-[1440px] flex-col gap-4 ${celular ? "p-4" : "px-8 py-6"}`}>
       <MesEstiloDeImpressao />
@@ -192,7 +215,7 @@ function TelaDoMes({ dados, aplicar, loja, podeEscrever, onVoltar, onVerDia }) {
         publicando={publicando}
         onVoltar={onVoltar}
         onAjuda={() => setAjudaAberta((a) => !a)}
-        onImprimir={() => window.print()}
+        onImprimir={imprimir}
         onVerDia={() => onVerDia(diaParaAVisao(escala.mes, new Date().toISOString().slice(0, 10)))}
         onPublicar={publicar}
       />
@@ -210,7 +233,7 @@ function TelaDoMes({ dados, aplicar, loja, podeEscrever, onVoltar, onVerDia }) {
       )}
       <div className="nao-imprimir flex flex-col gap-4">
         <MesAbasDeCargo aba={aba} contagem={contagem} extras={extras} celular={celular} onAba={trocarAba} onExtra={(c) => setExtras((e) => ({ ...e, [c]: !e[c] }))} />
-        <MesFaixaDeQualidade notaDaLoja={analise.geral.nota} notaDoCargo={notaDoCargo} nomeDoCargo={aba.toLowerCase()} cartoes={cartoes} totais={totais} errosDaLoja={analise.geral.achados.filter((a) => a.gravidade === "erro").length} tipoEmDestaque={tipoEmDestaque} celular={celular} onDestacar={setTipoEmDestaque} />
+        <MesFaixaDeQualidade notaDaLoja={analise.geral.nota} notaDoCargo={notaDoCargo} nomeDoCargo={aba === ABA_TODOS ? null : aba.toLowerCase()} cartoes={cartoes} totais={totais} errosDaLoja={analise.geral.achados.filter((a) => a.gravidade === "erro").length} tipoEmDestaque={tipoEmDestaque} celular={celular} onDestacar={setTipoEmDestaque} />
         <MesBarraDeAcoes somenteLeitura={somenteLeitura} celular={celular} escopo={escopo} modo={modo} temAjustes={temAjustes} onEscopo={setEscopo} onModo={setModo} onEmBreve={(t) => mostrar(t, "atencao")} onDesfazer={desfazer} onLimpar={() => setLimpando(true)} />
       </div>
       <div className={`flex gap-6 ${celular ? "flex-col" : "items-start"}`}>

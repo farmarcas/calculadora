@@ -64,15 +64,16 @@ export const gerar = (entrada: EntradaGeracao): string[][] => {
       if (d.dow === p.folgaFixaDow && emBranco(i, d.n)) grade[i]![d.n - 1] = 'F';
   });
 
-  // 3. Domingos em rodízio 2x1: trabalha dois domingos e folga o terceiro.
+  // 3. Domingos em rodízio: 2x1 (trabalha dois e folga o terceiro) e, para mulheres, 1x1 (CLT art. 386: folga quinzenal).
   entrada.pessoas.forEach((p, i) => {
+    const periodo = p.sexo === 'F' ? cfg.domingoFeminino.domingosSeguidosMax : 3;
     domingos.forEach((s, k) => {
       if (!emBranco(i, s.n)) return;
       const desdeUltima = p.ultimoDomingoFolga ? semanasEntre(p.ultimoDomingoFolga, s.data) : null;
       const folga =
         desdeUltima !== null && desdeUltima > 0
-          ? desdeUltima % 3 === 0
-          : (k + (posicao.get(i) ?? 0)) % 3 === 0;
+          ? desdeUltima % periodo === 0
+          : (k + (posicao.get(i) ?? 0)) % periodo === 0;
       if (folga) grade[i]![s.n - 1] = 'F';
     });
   });

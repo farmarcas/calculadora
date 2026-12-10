@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abaInicial, analiseDosCargos, cargosNaGrade, cartoesDeQualidade, celulaEmDestaque, contagemPorCargo, destaqueDoTipo, diasComDestaque, ehAjustada, faixaDoDia, folgasDasPessoas, marcaDaCelula, pessoasDaGrade, rotuloDaCelula, totaisDeQualidade, totaisDoDia } from "./qualidade.js";
+import { ABA_TODOS, abaInicial, inicioDeGrupo, analiseDosCargos, cargosNaGrade, cartoesDeQualidade, celulaEmDestaque, contagemPorCargo, destaqueDoTipo, diasComDestaque, ehAjustada, faixaDoDia, folgasDasPessoas, marcaDaCelula, pessoasDaGrade, rotuloDaCelula, totaisDeQualidade, totaisDoDia } from "./qualidade.js";
 
 const analise = {
   geral: { nota: 80, notasDia: [80, 60], achados: [{ tipo: "descanso", gravidade: "erro", pessoaId: "a", dia: 2 }, { tipo: "falta", gravidade: "aviso", dia: 2 }] },
@@ -20,10 +20,30 @@ describe("cargos na grade", () => {
     expect(c).toEqual({ Líder: 2 });
     expect(abaInicial(c)).toBe("Líder");
   });
+  it("com mais de um cargo a primeira aba é Todos, que mostra todos os cargos", () => {
+    expect(abaInicial({ Atendente: 7, Líder: 3 })).toBe(ABA_TODOS);
+    expect(cargosNaGrade(ABA_TODOS)).toEqual(["Atendente", "Farmacêutico", "Líder"]);
+  });
   it("ordena as pessoas por cargo e depois pela ordem da equipe", () => {
     const ps = [{ id: "1", cargo: "Líder" }, { id: "2", cargo: "Atendente" }, { id: "3", cargo: "Atendente" }];
     expect(pessoasDaGrade(ps, ["Atendente", "Líder"]).map((p) => p.id)).toEqual(["2", "3", "1"]);
     expect(pessoasDaGrade(ps, ["Líder"]).map((p) => p.id)).toEqual(["1"]);
+  });
+});
+
+describe("faixa de separação por cargo", () => {
+  const ps = [{ cargo: "Atendente" }, { cargo: "Atendente" }, { cargo: "Farmacêutico" }, { cargo: "Líder" }, { cargo: "Líder" }];
+  it("só a primeira pessoa de cada cargo abre uma faixa, com o total do cargo", () => {
+    expect(ps.map((_, i) => inicioDeGrupo(ps, i))).toEqual([
+      { cargo: "Atendente", total: 2 },
+      null,
+      { cargo: "Farmacêutico", total: 1 },
+      { cargo: "Líder", total: 2 },
+      null,
+    ]);
+  });
+  it("lista vazia ou posição inexistente não gera faixa", () => {
+    expect(inicioDeGrupo([], 0)).toBeNull();
   });
 });
 
@@ -53,9 +73,10 @@ describe("cartões e destaques", () => {
     { tipo: "horarioRepetido", gravidade: "aviso", pessoaId: "b", dia: 10, contaNaNota: true },
     { tipo: "horarioRepetido", gravidade: "aviso", pessoaId: "b", dia: 11, contaNaNota: false },
   ];
-  it("traz os 8 cartões, 3 de erro e 5 de aviso, com a contagem", () => {
+  it("traz os 9 cartões, 3 de erro e 6 de aviso, com a contagem", () => {
     const c = cartoesDeQualidade(achados);
-    expect(c).toHaveLength(8);
+    expect(c).toHaveLength(9);
+    expect(c.find((x) => x.tipo === "domingoFeminino")).toMatchObject({ gravidade: "aviso", n: 0 });
     expect(c.filter((x) => x.gravidade === "erro")).toHaveLength(3);
     expect(c.find((x) => x.tipo === "descanso").n).toBe(1);
     expect(c.find((x) => x.tipo === "farmaceutico").n).toBe(0);

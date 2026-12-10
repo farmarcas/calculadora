@@ -56,7 +56,7 @@ export function MesFaixaDeQualidade({ notaDaLoja, notaDoCargo, nomeDoCargo, cart
       <div className={`flex gap-3 ${celular ? "flex-col" : "items-stretch"}`}>
         <div className="flex flex-none gap-3">
           <CartaoDeNota titulo="Nota da loja" nota={notaDaLoja} />
-          <CartaoDeNota titulo={`Nota de ${nomeDoCargo}`} nota={notaDoCargo} />
+          {nomeDoCargo && <CartaoDeNota titulo={`Nota de ${nomeDoCargo}`} nota={notaDoCargo} />}
         </div>
         <div className={`flex gap-2 ${celular ? "overflow-x-auto pb-1" : "min-w-0 flex-1 flex-wrap"}`}>
           {cartoes.map((c) => (

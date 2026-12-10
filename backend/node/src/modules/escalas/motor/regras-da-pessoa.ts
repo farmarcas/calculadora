@@ -27,6 +27,8 @@ export const domingosTrabalhados = (e: Entrada, i: number) =>
 export const domingoSeguido = (e: Entrada, quem: number[]): Achado[] => {
   const r: Achado[] = [];
   for (const i of quem) {
+    // Mulheres têm a regra própria (domingoFeminino), mais rígida.
+    if (e.pessoas[i]?.sexo === 'F') continue;
     let seq = 0;
     for (const d of e.dias.filter((x) => x.dow === 0)) {
       if (ehTrabalho(e.grade[i]?.[d.n - 1], e.turnos)) {
@@ -45,23 +47,52 @@ export const domingoSeguido = (e: Entrada, quem: number[]): Achado[] => {
   return r;
 };
 
-// Domingos desbalanceados: quem trabalha 2 ou mais domingos além de quem menos trabalha no grupo.
+// Domingos desbalanceados: quem trabalha 2 ou mais domingos além de quem menos trabalha no grupo. Mulheres (folga quinzenal) e
+// os demais são comparados separadamente, para a regra de uns não parecer desequilíbrio dos outros.
 export const domingosDesbalanceados = (e: Entrada, quem: number[]): Achado[] => {
-  if (!quem.length) return [];
-  const cont = new Map(quem.map((i) => [i, domingosTrabalhados(e, i)]));
-  const menor = Math.min(...cont.values());
   const r: Achado[] = [];
-  for (const [i, n] of cont)
-    if (n - menor >= e.cfg.domingosDesbalanceadosDiff)
-      r.push({
-        tipo: 'domingosDesbalanceados',
-        gravidade: 'aviso',
-        pessoa: i,
-        dias: e.dias
-          .filter((d) => d.dow === 0 && ehTrabalho(e.grade[i]?.[d.n - 1], e.turnos))
-          .map((d) => d.n),
-        detalhe: `Trabalha ${n} domingos; o menor do grupo trabalha ${menor}.`,
-      });
+  for (const mulheres of [true, false]) {
+    const grupo = quem.filter((i) => (e.pessoas[i]?.sexo === 'F') === mulheres);
+    if (!grupo.length) continue;
+    const cont = new Map(grupo.map((i) => [i, domingosTrabalhados(e, i)]));
+    const menor = Math.min(...cont.values());
+    for (const [i, n] of cont)
+      if (n - menor >= e.cfg.domingosDesbalanceadosDiff)
+        r.push({
+          tipo: 'domingosDesbalanceados',
+          gravidade: 'aviso',
+          pessoa: i,
+          dias: e.dias
+            .filter((d) => d.dow === 0 && ehTrabalho(e.grade[i]?.[d.n - 1], e.turnos))
+            .map((d) => d.n),
+          detalhe: `Trabalha ${n} domingos; o menor do grupo trabalha ${menor}.`,
+        });
+  }
+  return r;
+};
+
+// CLT art. 386: havendo trabalho aos domingos, a escala das mulheres precisa de revezamento quinzenal. Aqui: dois domingos seguidos
+// trabalhados (ou o limite do parâmetro) viram alerta no segundo. O nível (aviso ou erro) vem do parâmetro com vigência.
+export const domingoFeminino = (e: Entrada, quem: number[]): Achado[] => {
+  const r: Achado[] = [];
+  const { nivel, domingosSeguidosMax } = e.cfg.domingoFeminino;
+  for (const i of quem) {
+    if (e.pessoas[i]?.sexo !== 'F') continue;
+    let seq = 0;
+    for (const d of e.dias.filter((x) => x.dow === 0)) {
+      if (ehTrabalho(e.grade[i]?.[d.n - 1], e.turnos)) {
+        seq++;
+        if (seq >= domingosSeguidosMax)
+          r.push({
+            tipo: 'domingoFeminino',
+            gravidade: nivel,
+            pessoa: i,
+            dia: d.n,
+            detalhe: `${seq} domingos seguidos trabalhados. A CLT (art. 386) pede folga aos domingos em revezamento quinzenal para mulheres.`,
+          });
+      } else seq = 0;
+    }
+  }
   return r;
 };
 

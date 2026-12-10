@@ -52,6 +52,7 @@ export const escalasRepository = (geId: string) => {
       folgaFixaDow: p.folgaFixaDow,
       ultimoDomingoFolga: p.ultimoDomingoFolga ? dia(p.ultimoDomingoFolga) : null,
       equilibrarDomingos: p.equilibrarDomingos,
+      sexo: p.funcionario.sexo === 'F' || p.funcionario.sexo === 'M' ? p.funcionario.sexo : null,
       ausencias: p.ausencias.map((a) => ({
         id: a.id,
         tipo: a.tipo,

@@ -210,18 +210,19 @@ describe('sobreposição e modo do mínimo', () => {
     expect(exigenciasDaLoja(m, { versao: 1, modo: 'turnos', turnos: tres })).not.toEqual(m);
   });
 
-  it('Apoio e Perfumaria antigos no mínimo único ou nos turnos são ignorados (não contam mais)', () => {
+  it('Perfumaria (antigo) no mínimo único ou nos turnos é ignorado; Apoio agora conta', () => {
     const m = { Farmacêutico: 1, Atendimento: 1, Apoio: 2, Perfumaria: 1 };
-    expect(exigenciasDaLoja(m, null)).toEqual({ Farmacêutico: 1, Atendimento: 1 });
+    expect(exigenciasDaLoja(m, null)).toEqual({ Farmacêutico: 1, Atendimento: 1, Apoio: 2 });
     const r = requisitos(
       exigenciasDaLoja(m, {
         versao: 1,
-        turnos: [t('Dia', '08:00', '20:00', { Atendimento: 2, Apoio: 3 })],
+        turnos: [t('Dia', '08:00', '20:00', { Atendimento: 2, Apoio: 3, Perfumaria: 4 })],
       }),
     );
     expect(r.emHora('Atendimento', 0, 10)).toBe(2);
-    expect(r.emHora('Apoio', 0, 10)).toBe(0);
-    expect(r.funcoes).not.toContain('Apoio');
+    expect(r.emHora('Apoio', 0, 10)).toBe(3);
+    expect(r.funcoes).toContain('Apoio');
+    expect(r.funcoes).not.toContain('Perfumaria');
   });
 });
 

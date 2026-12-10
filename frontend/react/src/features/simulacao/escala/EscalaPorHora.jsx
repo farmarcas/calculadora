@@ -13,10 +13,15 @@ const NOMES_LONGOS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado
 
 // "Escala por hora" (spec 039), dentro da Simulação: a grade do dia com venda e clientes por hora, a cobertura por função e
 // os turnos de cada pessoa. A contratação e os turnos valem só para esta simulação; nada vai ao Cadastro.
-export default function EscalaPorHora({ sim, editavel, dono, calculando = false, erro = null, onLimparErro, onSalvar, onDesligar = null, onReligar = null, irParaDia = null, onEditarTurnos = null }) {
+export default function EscalaPorHora({ sim, editavel: editavelDaSim, dono, calculando = false, erro = null, onLimparErro, onSalvar, onDesligar = null, onReligar = null, irParaDia = null, onEditarTurnos = null }) {
   const abas = useMemo(() => diasDasAbas(sim.diasAbertos), [sim.diasAbertos]);
   const [dia, setDia] = useState(abas[0]?.dia ?? 0);
   const [selecionado, setSelecionado] = useState(null);
+  // Spec 066: com alguém em 12x36 o ciclo tem duas semanas. A B é derivada pelo servidor e só se lê; editar é sempre na A.
+  const [semana, setSemana] = useState("A");
+  const ciclo = sim.avaliacao?.ciclo ?? null;
+  const emB = !!ciclo && semana === "B";
+  const editavel = editavelDaSim && !emB;
   // A "Escala da semana" pede um dia (spec 041): { dia, n }; o n muda a cada clique, mesmo no mesmo dia.
   useEffect(() => {
     if (irParaDia && abas.some((a) => a.dia === irParaDia.dia)) setDia(irParaDia.dia);
@@ -43,7 +48,7 @@ export default function EscalaPorHora({ sim, editavel, dono, calculando = false,
 
   if (!aba) return <section aria-label="Escala por hora" className="rounded-card border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 text-sm text-[var(--text-secondary)]">A loja não abre nenhum dia nesta simulação.</section>;
 
-  const turnos = ajuste ?? sim.turnos;
+  const turnos = emB ? ciclo.turnos.B : (ajuste ?? sim.turnos);
   const horas = horasDoDia(aba);
   const ini = horas[0];
   const fim = horas[horas.length - 1] + 1;
@@ -52,7 +57,7 @@ export default function EscalaPorHora({ sim, editavel, dono, calculando = false,
   const colunas = `minmax(170px, 260px) repeat(${horas.length}, minmax(32px, 1fr)) 110px`;
   const larguraMinima = 170 + horas.length * 32 + 110 + (horas.length + 1) * 4; // + os espaços entre as colunas
   const quadro = sim.quadro.filter((p) => !p.desligado && p.funcao);
-  const cobDoDia = sim.avaliacao?.cobertura?.[dia] ?? [];
+  const cobDoDia = (emB ? ciclo.cobertura.B : sim.avaliacao?.cobertura)?.[dia] ?? [];
   const vendaPorHora = sim.resultado?.vendaPorHora;
 
   const desligadas = sim.quadro.filter((p) => p.desligado && !p.vaga && p.funcao);
@@ -162,9 +167,16 @@ export default function EscalaPorHora({ sim, editavel, dono, calculando = false,
         <div className="min-w-0 max-w-[560px]">
           <h2 data-mp-unmask className="m-0 text-xl leading-[26px] font-bold text-[var(--text-strong)]">Escala por hora</h2>
           <p className="mt-1 mb-0 text-sm leading-5 text-[var(--text-secondary)]">
-            {editavel ? "Arraste um turno para mover; puxe as bordas para mudar início e fim. Em cada função, use “+ Contratar” para simular uma pessoa a mais. Cada mudança é revalidada contra a regra-alvo." : "A escala desta simulação, hora a hora. Para ajustar, clone a simulação ou peça a quem tem permissão de edição."}
+            {emB ? "Semana B do ciclo 12x36: é calculada a partir da Semana A (quem é 12x36 trabalha nos dias que a A não usa) e só pode ser vista. Volte à Semana A para ajustar." : editavel ? "Arraste um turno para mover; puxe as bordas para mudar início e fim. Em cada função, use “+ Contratar” para simular uma pessoa a mais. Cada mudança é revalidada contra a regra-alvo." : "A escala desta simulação, hora a hora. Para ajustar, clone a simulação ou peça a quem tem permissão de edição."}
           </p>
         </div>
+        {ciclo && (
+          <div role="group" aria-label="Semana do ciclo 12x36" className="flex overflow-hidden rounded-btn border border-[var(--border-default)]" title="Quem trabalha em 12x36 alterna os dias de uma semana para a outra. A semana B é calculada a partir da A e só pode ser vista.">
+            {["A", "B"].map((s) => (
+              <button key={s} type="button" aria-pressed={semana === s} onClick={() => setSemana(s)} className={`cursor-pointer border-0 px-3 py-1.5 text-sm ${semana === s ? "bg-[var(--primary-ra-800)] font-bold text-white" : "bg-[var(--surface-card)] text-[var(--text-strong)]"}`}>Semana {s}</button>
+            ))}
+          </div>
+        )}
         <div role="tablist" aria-label="Dia da semana" className="flex max-w-full overflow-x-auto rounded-btn border border-[var(--border-default)]">
           {abas.map((a) => (
             <button key={a.dia} type="button" role="tab" aria-selected={a.dia === dia} onClick={() => setDia(a.dia)} className={`cursor-pointer border-0 px-3 py-1.5 text-sm ${a.dia === dia ? "bg-[var(--primary-ra-800)] font-bold text-white" : "bg-transparent text-[var(--text-strong)]"}`}>{a.nome}</button>

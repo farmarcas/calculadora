@@ -1,3 +1,4 @@
+import { ehDoze36 } from '../regras/doze36.js';
 import { soNoCalculo } from '../cadastros/funcoes.js';
 import { PARAMETROS_PADRAO } from '../regras/parametros.js';
 import { distribuirParcial } from './distribuir-parcial.js';
@@ -52,6 +53,8 @@ export type TurnoDiag = Omit<TurnoPessoa, 'funcao'> & {
   status: string;
   motivo: string | null;
   funcao: string | null;
+  // Spec 066: "12x36" quando a pessoa trabalha nesse regime; ausente = Padrão.
+  regime?: string | null;
 };
 export type CargaMeta = {
   arquivo: string;
@@ -190,19 +193,21 @@ export const montarDiagnostico = (a: {
     funcao: t.funcao!,
     cargaH: t.cargaH,
     matricula: t.matricula,
+    ...(t.regime ? { regime: t.regime } : {}),
   }));
   // Os horários do Cadastro: o motor mede a cobertura real, com folgas e domingo em rodízio (spec 043).
   const horarios = noCalculo.map((t) => ({
     matricula: t.matricula,
     funcao: t.funcao!,
     cargaH: t.cargaH,
+    ...(t.regime ? { regime: t.regime } : {}),
     dias: t.dias,
     entrada: t.entrada,
     saida: t.saida,
     iniIntervalo: t.iniIntervalo,
     fimIntervalo: t.fimIntervalo,
     // Horário fixo no Cadastro: o esticamento (spec 046) não mexe no turno.
-    fixo: a.horarioFixo?.has(t.matricula) ?? false,
+    fixo: (a.horarioFixo?.has(t.matricula) ?? false) || ehDoze36(t.regime),
   }));
 
   const regras = REGRA_IDS.map((id: RegraId) => {

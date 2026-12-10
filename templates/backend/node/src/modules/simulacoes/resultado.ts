@@ -1,3 +1,4 @@
+import { ehDoze36 } from '../regras/doze36.js';
 import { funcaoNoCalculo } from '../cadastros/funcoes.js';
 import { calcularCusto } from '../custos/custo.js';
 import type { Custos } from '../custos/custos.schemas.js';
@@ -209,7 +210,11 @@ export const calcularResultado = (a: {
     divisor: tabela[a.regraId].divisor,
   };
   const pessoasDe = (lista: PessoaSim[]) =>
-    lista.map((p) => ({ funcao: p.funcao!, cargaH: p.cargaH }));
+    lista.map((p) => ({
+      funcao: p.funcao!,
+      cargaH: p.cargaH,
+      ...(p.regime ? { regime: p.regime } : {}),
+    }));
   const hoje = verificarRegra(a.regra, a.dias, a.minimos, pessoasDe(atuais), opcoes);
   const depois = verificarRegra(a.regra, a.dias, a.minimos, pessoasDe(ativos), opcoes);
   // O que ainda falta depois das contratações, só em horas: a meta vem da equipe de hoje (uma vaga nova não
@@ -228,7 +233,7 @@ export const calcularResultado = (a: {
     if (!a.horaExtraComTeto) return { horaExtraH: falta, restanteH: 0 };
     return coberturaComHoraExtra({
       faltaH: falta,
-      pessoas: ativos.filter((p) => p.funcao === funcao).length,
+      pessoas: ativos.filter((p) => p.funcao === funcao && !ehDoze36(p.regime)).length,
       faltaPorDiaH: real?.faltaPorDiaH ?? null,
       pessoasPorDia: real?.pessoasPorDia ?? null,
     });

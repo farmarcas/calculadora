@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { COR_DA_FUNCAO } from "./LinhaDaFuncao.jsx";
-import { barraDoTurno, intervaloSemCobertura, textoDoEsticamento, textoDoIntervalo, textoDoTurno, totalDaSemana, turnoEsticado } from "./escala-regras.js";
+import { barraDoTurno, duracaoDoTurno, intervaloSemCobertura, textoDoEsticamento, textoDoIntervalo, textoDoTurno, totalDaSemana, turnoEsticado } from "./escala-regras.js";
 import { aplicarMovimento, movimentoPorTecla } from "./movimento-regras.js";
 
 // Uma pessoa no dia: o turno em barra sobre as colunas das horas, "Função · 44h" e o total da semana. Folga mostra a barra
@@ -111,7 +111,7 @@ export default function LinhaDaPessoa({ pessoa, turno, turnosDaPessoa = [], ini,
             )}
             {editavel && <span aria-hidden="true" onPointerDown={(e) => comecar(e, "esq")} className="absolute inset-y-0 left-0 flex w-3 cursor-ew-resize items-center justify-center"><span className="h-3.5 w-0.5 rounded bg-current opacity-60" /></span>}
             {editavel && <span aria-hidden="true" onPointerDown={(e) => comecar(e, "dir")} className="absolute inset-y-0 right-0 flex w-3 cursor-ew-resize items-center justify-center"><span className="h-3.5 w-0.5 rounded bg-current opacity-60" /></span>}
-            <span className={`truncate ${editavel ? "px-1" : ""}`}>{textoDoTurno(turno)} · {Math.round((turno.saida - turno.entrada - ((turno.fimIntervalo ?? 0) - (turno.iniIntervalo ?? 0))) * 10) / 10}h</span>
+            <span className={`truncate ${editavel ? "px-1" : ""}`}>{textoDoTurno(turno)} · {duracaoDoTurno(turno)}</span>
             {turnoEsticado(turno) && <span data-testid="turno-ajustado" className="ml-1 shrink-0 rounded-sm bg-white/30 px-1 text-[10px] leading-3 font-bold uppercase">ajustado</span>}
           </button>
         ) : (

@@ -70,3 +70,20 @@ describe('cobertura do cenário (semana com folgas) pela pior das duas semanas',
     expect(sem()).toBe(0);
   });
 });
+
+describe('loja que abre em meia hora', () => {
+  it('quem entra às 7h30 numa loja que abre às 7h30 não deixa falta (nem pede contratação)', () => {
+    const meia = [0, 1, 2, 3, 4, 5].map((dia) => ({ dia, abre: 7.5, fecha: 19.5 }));
+    const turnos = meia.map((d) => turno('A', d.dia, 7.5, 19.5));
+    const cob = coberturaDaFuncao('Farmacêutico', turnos, meia, { Farmacêutico: 1 });
+    const faltas = Object.values(cob)
+      .flat()
+      .filter((c) => c.pessoas < c.exigido);
+    expect(faltas).toEqual([]);
+    // entrando às 8h, falta a hora 7 (a parte aberta 7h30–8h) todos os dias
+    const tarde = meia.map((d) => turno('A', d.dia, 8, 19.5));
+    const cob2 = coberturaDaFuncao('Farmacêutico', tarde, meia, { Farmacêutico: 1 });
+    expect(cob2[0]!.find((c) => c.hora === 7)).toMatchObject({ pessoas: 0, exigido: 1 });
+  });
+});
+

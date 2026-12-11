@@ -23,11 +23,11 @@ export type CelulaHora = {
 };
 export type CoberturaFuncao = { funcao: string; minimo: number; porHora: CelulaHora[] };
 
-// A pessoa cobre a hora h se está no posto durante a hora inteira e não está em intervalo.
-const cobre = (t: TurnoPessoa, dia: number, h: number) =>
+// A pessoa cobre a hora h se está no posto durante a parte aberta da hora (loja que abre às 7h30: a hora 7 vai de 7h30 a 8h) e não está em intervalo.
+const cobre = (t: TurnoPessoa, dia: number, h: number, d?: DiaAberto) =>
   t.dias.includes(dia) &&
-  t.entrada <= h &&
-  t.saida >= h + 1 &&
+  t.entrada <= Math.max(h, d?.abre ?? h) &&
+  t.saida >= Math.min(h + 1, d?.fecha ?? h + 1) &&
   // Spec 045: intervalo de até 2 horas não tira a pessoa da cobertura.
   !(
     intervaloDesconta(t.iniIntervalo, t.fimIntervalo) &&
@@ -36,7 +36,7 @@ const cobre = (t: TurnoPessoa, dia: number, h: number) =>
   );
 
 // Semana B do ciclo (spec 066): quem é Padrão trabalha igual; quem é 12x36 trabalha nos dias que a semana A não usa.
-const cobreNaSemanaB = (t: TurnoPessoa, dia: number, h: number) =>
+const cobreNaSemanaB = (t: TurnoPessoa, dia: number, h: number, dAberto?: DiaAberto) =>
   ehDoze36(t.regime)
     ? cobre(
         {
@@ -47,8 +47,9 @@ const cobreNaSemanaB = (t: TurnoPessoa, dia: number, h: number) =>
         },
         dia,
         h,
+        dAberto,
       )
-    : cobre(t, dia, h);
+    : cobre(t, dia, h, dAberto);
 
 // Pessoas presentes no pior dia de cada hora, já descontado o intervalo.
 export const cobertura = (dias: DiaAberto[], turnos: TurnoPessoa[], minimos: Minimos) => {
@@ -68,13 +69,13 @@ export const cobertura = (dias: DiaAberto[], turnos: TurnoPessoa[], minimos: Min
         funcao,
         minimo,
         porHora: horas.map((hora) => {
-          const abertos = dias.filter((d) => d.abre <= hora && hora + 1 <= d.fecha + 1e-9);
+          const abertos = dias.filter((d) => d.abre < hora + 1 - 1e-9 && d.fecha > hora + 1e-9);
           if (abertos.length === 0) return { hora, pessoas: null, ok: null };
           const pessoas = Math.min(
             ...abertos.map((d) =>
               Math.min(
-                doFuncao.filter((t) => cobre(t, d.dia, hora)).length,
-                doFuncao.filter((t) => cobreNaSemanaB(t, d.dia, hora)).length,
+                doFuncao.filter((t) => cobre(t, d.dia, hora, d)).length,
+                doFuncao.filter((t) => cobreNaSemanaB(t, d.dia, hora, d)).length,
               ),
             ),
           );

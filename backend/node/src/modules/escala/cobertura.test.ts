@@ -26,4 +26,18 @@ describe('cobertura', () => {
     const r = cobertura(dias, [], { Farmacêutico: 1 });
     expect(r.funcoes[0]!.porHora.every((c) => c.ok === false)).toBe(true);
   });
+
+  it('loja que abre às 7h30: quem entra às 7h30 cobre a hora 7 (só conta a parte aberta)', () => {
+    const meia = [0, 1].map((dia) => ({ dia, abre: 7.5, fecha: 12.5 }));
+    const turnos = [
+      { funcao: 'Caixa', dias: [0, 1], entrada: 7.5, saida: 12.5, iniIntervalo: null, fimIntervalo: null },
+    ];
+    const caixa = cobertura(meia, turnos, { Caixa: 1 }).funcoes.find((f) => f.funcao === 'Caixa')!;
+    expect(caixa.porHora.map((c) => c.hora)).toEqual([7, 8, 9, 10, 11, 12]);
+    expect(caixa.porHora.every((c) => c.pessoas === 1 && c.ok === true)).toBe(true);
+    // quem entra às 8h deixa a hora 7 descoberta
+    const tarde = [{ ...turnos[0]!, entrada: 8 }];
+    const c2 = cobertura(meia, tarde, { Caixa: 1 }).funcoes.find((f) => f.funcao === 'Caixa')!;
+    expect(c2.porHora.find((c) => c.hora === 7)).toMatchObject({ pessoas: 0, ok: false });
+  });
 });

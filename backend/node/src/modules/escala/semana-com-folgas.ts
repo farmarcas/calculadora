@@ -64,9 +64,10 @@ const HORAS_SEM_INTERVALO = 6;
 const NOMES_DO_DIA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const arred = (n: number) => Math.round(n * 100) / 100;
 
-const presente = (t: TurnoSim, h: number) =>
-  t.entrada <= h + EPS &&
-  t.saida >= h + 1 - EPS &&
+// Loja que abre ou fecha em meia hora (7h30): a hora 7 só conta a parte aberta (7h30–8h). Quem entra às 7h30 cobre essa hora.
+const presente = (t: TurnoSim, h: number, d: DiaAberto) =>
+  t.entrada <= Math.max(h, d.abre) + EPS &&
+  t.saida >= Math.min(h + 1, d.fecha) - EPS &&
   !(
     intervaloDesconta(t.iniIntervalo, t.fimIntervalo) &&
     t.iniIntervalo! < h + 1 - EPS &&
@@ -112,7 +113,7 @@ export const coberturaDaFuncao = (
           return {
             hora,
             exigido: funcao === FARMACEUTICO ? Math.max(1, exigido0) : exigido0,
-            pessoas: turnos.filter((t) => t.dia === d.dia && presente(t, hora)).length,
+            pessoas: turnos.filter((t) => t.dia === d.dia && presente(t, hora, d)).length,
           };
         }),
       ]),

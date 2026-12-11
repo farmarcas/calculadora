@@ -62,9 +62,10 @@ const faixas = (horas: number[]) => {
   return out.join(', ');
 };
 
-const presente = (t: TurnoSim, h: number) =>
-  t.entrada <= h + EPS &&
-  t.saida >= h + 1 - EPS &&
+// Loja que abre ou fecha em meia hora (7h30): a hora 7 só conta a parte aberta (7h30–8h). Quem entra às 7h30 cobre essa hora.
+const presente = (t: TurnoSim, h: number, d: { abre: number; fecha: number }) =>
+  t.entrada <= Math.max(h, d.abre) + EPS &&
+  t.saida >= Math.min(h + 1, d.fecha) - EPS &&
   // Spec 045: intervalo de até 2 horas não tira a pessoa da cobertura.
   !(
     intervaloDesconta(t.iniIntervalo, t.fimIntervalo) &&
@@ -211,7 +212,7 @@ export const avaliarSimulacao = (a: {
         const minimo = Math.max(0, ...horas.map((h) => req.emHora(funcao, d.dia, h)));
         const meus = doDia.filter((t) => funcaoDe.get(t.matricula) === funcao);
         const porHora = horas.map((hora) => {
-          const pessoas = meus.filter((t) => presente(t, hora)).length;
+          const pessoas = meus.filter((t) => presente(t, hora, d)).length;
           const exigido = req.emHora(funcao, d.dia, hora);
           return { hora, pessoas, ok: pessoas >= exigido, exigido };
         });

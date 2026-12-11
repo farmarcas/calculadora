@@ -27,6 +27,10 @@ describe("meses e datas", () => {
 });
 
 describe("pessoaDaEquipe", () => {
+  it("todo mundo entra com 5x2 42h, mesmo quando o cadastro traz 6x1 ou 5x2 40h", () => {
+    expect(pessoaDaEquipe(equipe[0]).regime).toBe("5x2_42h");
+    expect(pessoaDaEquipe(equipe[1]).regime).toBe("5x2_42h");
+  });
   it("normaliza cargo e regime desconhecidos e começa sem dia fixo de folga", () => {
     const p = pessoaDaEquipe(equipe[2]);
     expect(p.cargo).toBe("Atendente");
@@ -153,6 +157,7 @@ describe("validarPasso", () => {
 describe("montarCorpo", () => {
   let pessoas = base();
   pessoas = atualizar(pessoas, "b", { ausencias: [{ tipo: "atestado", inicio: "2027-07-12", fim: "2027-07-14", motivo: " consulta ", contaNaCobertura: true }] });
+  pessoas = atualizar(pessoas, "b", { regime: "6x1" }); // a pessoa trocou o regime na lista
   pessoas = remover(pessoas, "c");
   pessoas = moverUm(pessoas, "b", -1);
   const corpo = montarCorpo({ lojaId: "L1", nome: " Julho 2027 ", mes: "2027-07", inicio: "2027-07-01", modo: "sugerida", pessoas, equilibrar: true });

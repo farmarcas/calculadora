@@ -62,7 +62,8 @@ export const pessoaDaEquipe = (f) => ({
   matricula: f.matricula ?? "",
   cargo: cargoValido(f.cargo),
   entrada: typeof f.entrada === "number" ? f.entrada : null,
-  regime: regimeValido(f.regime),
+  // Todo mundo entra com o regime padrão (5x2 42h); quem for de outro regime a pessoa troca na lista.
+  regime: REGIME_PADRAO,
   dentro: true,
   fora: false,
   // O normal é não ter dia fixo: a folga vai girando pela semana. O dia fixo é a exceção, escolhida pela pessoa.

@@ -469,3 +469,13 @@ describe("barraDoTurno (a barra não passa da grade)", () => {
     expect(barraDoTurno({ entrada: 23, saida: 24, iniIntervalo: null, fimIntervalo: null }, 7, 22).larg).toBe(0);
   });
 });
+
+describe("duração do turno em horas e minutos", () => {
+  it("8,4 horas aparece como 8h24, e hora cheia como 8h", async () => {
+    const { duracaoDoTurno, horasLiquidasDoTurno } = await import("./escala-regras.js");
+    const t = { entrada: 7, saida: 16.4, iniIntervalo: 12, fimIntervalo: 13 };
+    expect(horasLiquidasDoTurno(t)).toBe(8.4);
+    expect(duracaoDoTurno(t)).toBe("8h24");
+    expect(duracaoDoTurno({ entrada: 8, saida: 17, iniIntervalo: 12, fimIntervalo: 13 })).toBe("8h");
+  });
+});

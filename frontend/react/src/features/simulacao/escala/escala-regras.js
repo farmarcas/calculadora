@@ -57,7 +57,7 @@ export const totalDaSemana = (turnos, matricula) => {
   const meus = turnos.filter((t) => t.matricula === matricula);
   const horas = arred(meus.reduce((s, t) => s + horasLiquidas(t), 0));
   const dias = new Set(meus.map((t) => t.dia)).size;
-  return { horas, dias, texto: dias ? `${virgula(horas)}h · ${dias} ${dias === 1 ? "dia" : "dias"}` : "sem turnos" };
+  return { horas, dias, texto: dias ? `${horaTxt(horas)} · ${dias} ${dias === 1 ? "dia" : "dias"}` : "sem turnos" };
 };
 
 // Intervalo que não precisa de cobertura (spec 045): até 2 horas a pessoa segue contando como presente; acima disso desconta.
@@ -337,6 +337,11 @@ export const horaTxt = (h) => {
   const mm = m % 60;
   return mm ? `${Math.floor(m / 60)}h${String(mm).padStart(2, "0")}` : `${Math.floor(m / 60)}h`;
 };
+// Horas líquidas do turno (sem o intervalo), em horas decimais: 7h–16h24 com 1h de pausa = 8,4.
+export const horasLiquidasDoTurno = (t) =>
+  Math.round((t.saida - t.entrada - ((t.fimIntervalo ?? 0) - (t.iniIntervalo ?? 0))) * 100) / 100;
+// A mesma duração em horas e minutos: 8,4 vira "8h24".
+export const duracaoDoTurno = (t) => horaTxt(horasLiquidasDoTurno(t));
 const relogio = (h) => {
   const m = Math.round(h * 60);
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
